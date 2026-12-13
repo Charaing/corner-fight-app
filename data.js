@@ -22,7 +22,7 @@ window.FIGHTERS = [
   { name:'Justin Gaethje', ko:'저스틴 게이치', nick:'The Highlight', mark:'💣', tag:'명승부 보증', sport:'mma', org:'UFC', div:'라이트급', note:'싸우면 명경기. 보너스 수상 단골.' },
   { name:'Dustin Poirier', ko:'더스틴 포이리에', nick:'The Diamond', mark:'💎', tag:'라이트급 레전드', sport:'mma', org:'UFC', div:'라이트급', note:'맥그리거에게 2승. 2025년 할로웨이전을 끝으로 은퇴.' },
   { name:'Kamaru Usman', ko:'카마루 우스만', nick:'The Nigerian Nightmare', mark:'🛡️', tag:'웰터급 지배자', sport:'mma', org:'UFC', div:'웰터급', note:'아프리카 출신 최초의 UFC 챔피언.' },
-  { name:'Shavkat Rakhmonov', ko:'샤브카트 라흐모노프', nick:'Nomad', mark:'🏜️', tag:'무패 피니셔', sport:'mma', org:'UFC', div:'웰터급', note:'데뷔 이후 모든 승리를 피니시로 장식한 무패 파이터.' },
+  { name:'Shavkat Rakhmonov', ko:'샤브카트 라흐모노프', nick:'Nomad', mark:'🏜️', tag:'무패 피니셔', sport:'mma', org:'UFC', div:'웰터급', note:'데뷔 후 18연속 피니시, 이언 개리전에서 처음 판정까지 간 무패 파이터.' },
   { name:'Jiří Procházka', ko:'이르지 프로하스카', nick:'Denisa', mark:'🥷', tag:'사무라이', sport:'mma', org:'UFC', div:'라이트헤비급', note:'무사도를 따르는 변칙 스트라이커, 전 라이트헤비급 챔피언.' },
   { name:'Paddy Pimblett', ko:'패디 핌블렛', nick:'The Baddy', mark:'🎤', tag:'리버풀 스타', sport:'mma', org:'UFC', div:'라이트급', note:'리버풀 출신 흥행 카드, 라이트급 상위권.' },
   { name:'Valentina Shevchenko', ko:'발렌티나 셰브첸코', nick:'Bullet', mark:'🎯', tag:'여성 플라이급 여제', sport:'mma', org:'UFC', div:'여성 플라이급', note:'여성 플라이급 최다 방어 기록.' },
@@ -62,6 +62,7 @@ window.FIGHTERS = [
   { name:'Robert Whittaker', ko:'로버트 휘태커', nick:'The Reaper', mark:'💀', tag:'미들급 베테랑', sport:'mma', org:'UFC', div:'미들급', note:'전 UFC 미들급 챔피언, 호주 MMA의 상징.' },
   { name:'Stipe Miocic', ko:'스티페 미오치치', nick:'', mark:'🚒', tag:'헤비급 GOAT 후보', sport:'mma', org:'UFC', div:'헤비급', note:'UFC 헤비급 최다 연속 방어 기록. 현직 소방관 챔피언.' },
   { name:'Daniel Cormier', ko:'다니엘 코미어', nick:'DC', mark:'🎖️', tag:'2체급 챔피언', sport:'mma', org:'UFC', div:'헤비급', note:'라이트헤비급·헤비급 두 체급 동시 챔피언.' },
+  { name:'JooSang Yoo', ko:'유주상', nick:'', mark:'', tag:'정찬성의 제자', sport:'mma', org:'UFC', div:'페더급', note:'코리안 좀비 MMA에서 정찬성의 지도를 받는 한국 페더급 기대주.' },
   { name:'Junyong Park', ko:'박준용', nick:'The Iron Turtle', mark:'🐢', tag:'아이언 터틀', sport:'mma', org:'UFC', div:'미들급', note:'꾸준한 압박과 체력으로 UFC 미들급에서 롱런 중인 한국 파이터.' },
   { name:'Francis Ngannou', ko:'프란시스 은가누', nick:'The Predator', mark:'💥', tag:'최강 펀치', sport:'mma', org:'PFL', div:'헤비급', note:'전 UFC 헤비급 챔피언, 복싱 도전 후 PFL로.' },
   { name:'Demetrious Johnson', ko:'드미트리어스 존슨', nick:'Mighty Mouse', mark:'🐭', tag:'플라이급 GOAT', sport:'mma', org:'ONE', div:'플라이급', note:'UFC 플라이급 11차 방어, 역대 최다.' },
@@ -154,7 +155,7 @@ window.ESPN_IDS = {
 };
 
 /* 일정 탭 맨 위 포스터에 고정할 매치 (다가오는 경기에 있으면 우선 표시) */
-window.FEATURED = [ ['Alex Pereira', 'Sergei Pavlovich'] ];
+window.FEATURED = [ ['Joshua Van', 'Manel Kape'] ];
 
 /* 블랙컴뱃 선수 한글 이름 바로잡기: 영문 표기 → 한글. 자동 변환이 틀린 선수만 여기에 적어 주세요.
    예: 'Gi Bum Moon': '문기범' */
