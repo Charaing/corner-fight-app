@@ -557,18 +557,32 @@ function eventRow(e, { results=false } = {}){
     <span class="main"><span class="t">${orgBadge(e.lg)} ${esc(e.name)}</span><span class="s">${tb?`<span class="tt">${esc(tb.k)}</span> · `:''}${leg?'<span class="lgd">레전드 매치</span> · ':''}${sub}</span></span>${chev}</button>`;
 }
 /* 인기 매치 카드 */
+const dayKey = d => kst(d, { year:'numeric', month:'2-digit', day:'2-digit' });
+function dayLabel(d){ const k = dayKey(d), now = Date.now(); return k === dayKey(now) ? '오늘' : k === dayKey(now - 864e5) ? '어제' : k === dayKey(now + 864e5) ? '내일' : ''; }
 function popCard(e, f){
   const t = titleOf(f, e), w = f.done ? (f.a.w ? f.a : f.b.w ? f.b : null) : null;
   const side = s => `<div class="${w && w!==s ? 'lost' : ''}">${avatar(s.name, s.id)}<div class="n">${nameHTML(s.name)}</div><div class="r">${rankBadge(s.name)}${recOf(s.name, s.rec, s.id)}</div></div>`;
-  return `<button class="pc" data-mu="${muKey(e, f)}">
-    <div class="pm">${orgBadge(e.lg)}<span>${kst(f.date||e.date,{month:'numeric',day:'numeric',weekday:'short'})}</span><span>· ${esc(wc(f.wc))}</span></div>
+  const dl = dayLabel(f.date || e.date), hot = f.state === 'in' || dl === '오늘';
+  return `<button class="pc${hot ? ' hot' : ''}" data-mu="${muKey(e, f)}">
+    <div class="pm">${orgBadge(e.lg)}${f.state==='in' ? '<span class="live">LIVE</span>' : dl ? `<span class="when-tag${hot ? ' on' : ''}">${dl}</span>` : ''}<span>${kst(f.date||e.date,{month:'numeric',day:'numeric',weekday:'short'})}</span><span>· ${esc(wc(f.wc))}</span></div>
     <div class="duo">${side(f.a)}<span class="vs">VS</span>${side(f.b)}</div>
     ${storyOf(f) ? `<div class="sl">${esc(storyOf(f).h)}</div>` : ''}<div class="foot2">${titleBadge(t)}${f===mainOf(e)&&!t?'<span class="mthd">메인 이벤트</span>':''}${f.done?resultLine(f):''}</div></button>`;
 }
-function popularOf(evs, { done=false } = {}){
+function popularOf(evs, { done, top = 0 } = {}){
   const out = [];
-  evs.forEach(e => e.fights.forEach(f => { if (f.done === done && f.a.name!=='미정') { const s = popScore(f, e); if (s >= 2) out.push({ e, f, s }); } }));
+  evs.forEach(e => e.fights.forEach((f, i) => { if ((done === undefined || f.done === done) && f.a.name!=='미정') { const s = popScore(f, e); if (s >= 2 || i >= e.fights.length - top) out.push({ e, f, s }); } }));
   return out;
+}
+/* 인기 매치: 진행 중 · 오늘(방금 끝난 경기 포함) 먼저, 그다음 다가오는 경기. 피드가 갱신될 때마다 자동으로 다시 계산 */
+function popularNow(live, recent, up, skip){
+  const fresh = recent.filter(e => Date.now() - new Date(e.date).getTime() < 40*36e5 || dayLabel(e.date) === '오늘');
+  const order = x => x.e.fights.length - x.e.fights.indexOf(x.f);
+  const now = popularOf([...live, ...fresh], { top:3 }).filter(x => x.f !== skip)
+    .sort((a,b) => (b.f.state==='in') - (a.f.state==='in') || new Date(b.e.date) - new Date(a.e.date) || order(a) - order(b));
+  const next = popularOf(up.slice(0, 12), { done:false }).filter(x => x.f !== skip)
+    .sort((a,b) => new Date(a.f.date||a.e.date) - new Date(b.f.date||b.e.date) || b.s - a.s);
+  const soon = next.filter(x => dayLabel(x.f.date||x.e.date) === '오늘');
+  return { list: [...now, ...soon, ...next.filter(x => !soon.includes(x))].slice(0, 20), today: now.length + soon.length };
 }
 function popStrip(list){
   if (!list.length) return '';
@@ -621,10 +635,9 @@ function renderSchedule(){
     if (best && best.sc >= 4) { heroEv = best.e; heroF = best.f; } }
   heroEv = heroEv || up.find(e => mainOf(e));
   const heroFight = heroEv ? (heroF || mainOf(heroEv)) : null;
-  const pop = popularOf(up.slice(0, 12)).filter(x => x.f !== heroFight)
-    .sort((a,b) => new Date(a.f.date||a.e.date) - new Date(b.f.date||b.e.date) || b.s - a.s).slice(0, 16);
+  const { list: pop, today: popToday } = popularNow(live, recent, up, heroFight);
   $('#heroWrap').innerHTML = (heroEv ? poster(heroEv, heroFight) : '') +
-    (pop.length ? `<div class="section-h"><h2>인기 매치</h2><span>스타·타이틀전 ${pop.length}경기</span></div>${popStrip(pop)}` : '');
+    (pop.length ? `<div class="section-h"><h2>인기 매치</h2><span>${popToday ? `오늘·최근 결과 ${popToday} · ` : ''}총 ${pop.length}경기</span></div>${popStrip(pop)}` : '');
   $('#liveWrap').innerHTML = live.length > 1 ? `<div class="section-h"><h2>지금 진행 중</h2></div><div class="group">${live.map(e=>eventRow(e)).join('')}</div>` : '';
   const rest = up.filter(e => e !== heroEv);
   $('#upcomingWrap').innerHTML = `<div class="section-h"><h2>다가오는 대회</h2><span>${up.length}개 · 한국 시간</span></div>` +
