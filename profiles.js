@@ -302,3 +302,84 @@ window.KO_NAMES = {
   'Virna Jandiroba':'비르나 잔지로바', 'Tatiana Suarez':'타티아나 수아레즈', 'Yan Xiaonan':'옌샤오난', 'Raquel Pennington':'라켈 페닝턴', 'Ketlen Vieira':'케틀렌 비에이라',
   'Taylor Lapilus':'테일러 라필뤼스', 'Mitch McKee':'미치 매키', 'Tony Ferguson':'토니 퍼거슨', 'Chael Sonnen':'채엘 소넨'
 };
+
+/* 영문으로만 나오던 출전 선수 한글 표기 (외래어 표기법 기준, 굳어진 표기는 그대로) */
+Object.assign(window.KO_NAMES, {
+  'Aaron Pico':'에런 피코','Abdoul Abdouraguimov':'압둘 압두라기모프','Abdul Hussein':'압둘 후세인','Abdul Rakhman Yakhyaev':'압둘라흐만 야히야예프','Abus Magomedov':'아부스 마고메도프',
+  'Adam Meskini':'아담 메스키니','Aiemann Zahabi':'아이만 자하비','Ailin Perez':'아일린 페레스','Akbar Abdullaev':'아크바르 압둘라예프','Alden Coria':'올든 코리아',
+  'Alex Lohoré':'알렉스 로오레','Alex Perez':'알렉스 페레스','Alexia Thainara':'알렉시아 타이나라','Alice Pereira':'앨리스 페레이라','Alonzo Menifield':'알론조 메니필드',
+  'Amanda Lemos':'아만다 레모스','Amin Bouazza':'아민 부아자','Andreeas Binder':'안드레아스 빈더','Angela Hill':'앤절라 힐','Anna Melisano':'안나 멜리사노',
+  'Anvarbek Daniyalbekov':'안바르베크 다니얄베코프','Arnold Allen':'아놀드 앨런','Azamat Bekoev':'아자마트 베코에프','Bafode Gassama':'바포데 가사마','Baris Adiguzel':'바르시 아디귀젤',
+  'Bia Mesquita':'비아 메스키타','Bo Hyun Park':'박보현','Boris Mbarga Atangana':'보리스 음바르가 아탕가나','Brando Peričić':'브란도 페리치치','Brandon Brachet':'브랜던 브라셰',
+  'Bruno Silva':'브루노 실바','Bryan Battle':'브라이언 배틀','Bryce Meredith':'브라이스 메러디스','Bryce Mitchell':'브라이스 미첼','Cam Nelson':'캠 넬슨',
+  'Carli Judice':'칼리 주디스','Casey O\'Neill':'케이시 오닐','Cezary Oleksiejczuk':'체자리 올렉시에이추크','Charles Johnson':'찰스 존슨','Chase Hooper':'체이스 후퍼',
+  'Chelsea Chandler':'첼시 챈들러','Chidi Njokuani':'치디 은조쿠아니','Chris Curtis':'크리스 커티스','Chris Ewert':'크리스 에버트','Chris Gutierrez':'크리스 구티에레스',
+  'Chris Padilla':'크리스 파디야','Christian Leroy Duncan':'크리스티안 르로이 덩컨','Christopher Alvidrez':'크리스토퍼 알비드레스','Ciaran Clarke':'키어런 클라크','Coby Bradford':'코비 브래드퍼드',
+  'Cody Haddon':'코디 해던','Dagiisuren Chagnaadorj':'다기수렌 차그나도르지','Damian Pinas':'다미안 피나스','Daniel Rodriguez':'대니얼 로드리게스','Daniil Donchenko':'다닐 돈첸코',
+  'David Martinez':'다비드 마르티네스','Dean Garnett':'딘 가넷','Denise Gomes':'데니즈 고메스','Diego Ferreira':'디에고 페헤이라','Elisha Ellison':'일라이샤 엘리슨',
+  'Elves Brener':'엘베스 브레너','Eric McConico':'에릭 맥코니코','Esteban Ribovics':'에스테반 리보비치','Ethyn Ewing':'이선 유잉','Ezra Elliott':'에즈라 엘리엇',
+  'Fabian Edwards':'파비안 에드워즈','Fatima Kline':'파티마 클라인','Gabriel Santos':'가브리에우 산투스','Geoff Neal':'제프 닐','George Mangos':'조지 망고스',
+  'Gilbert Urbina':'길버트 우르비나','Gillian Robertson':'질리언 로버트슨','Gocha Shainidze':'고차 샤이니제','Gokhan Saricam':'괴칸 사르잠','Grant Dawson':'그랜트 도슨',
+  'Gregory Rodrigues':'그레고리 호드리게스','Hecher Sosa':'에체르 소사','Iasmin Lucindo':'야스민 루신두','Ignacio Bahamondes':'이그나시오 바하몬데스','Ikram Aliskerov':'이크람 알리스케로프',
+  'Ilian Bouafia':'일리안 부아피아','Imanol Rodriguez':'이마놀 로드리게스','Ion Cutelaba':'이온 쿠텔라바','Islam Dulatov':'이슬람 둘라토프','Ivan Gnizditskiy':'이반 그니즈디츠키',
+  'Jack Cartwright':'잭 카트라이트','Jacobe Smith':'제이콥 스미스','Jacqueline Cavalcanti':'자클린 카발칸치','Jafel Filho':'자펠 필류','Jamall Emmers':'자말 에머스',
+  'Jared Gordon':'재러드 고든','Jasmine Jasudavicius':'재스민 야수다비시우스','Jimmy Crute':'지미 크루트','Jiniushiyue':'지니우스웨','John Garza':'존 가르자',
+  'John Yannis':'존 야니스','Johnny Walker':'조니 워커','Jonathan Micallef':'조너선 미칼레프','Joselyne Edwards':'조슬린 에드워즈','Josiane Nunes':'조지아니 누네스',
+  'José Montanha':'조제 몬타냐','Jovan Leka':'요반 레카','Julien LeBlanc':'쥘리앵 르블랑','JunYong Park':'박준용','Junior Tafa':'주니어 타파',
+  'Kaan Ofli':'칸 오플리','Karine Silva':'카리니 실바','Karol Rosa':'카롤 호자','Karolina Kowalkiewicz':'카롤리나 코발키에비치','Kennedy Nzechukwu':'케네디 은제추쿠',
+  'Kevin Vallejos':'케빈 바예호스','Khalil Rountree Jr.':'칼릴 라운트리 주니어','King Green':'킹 그린','Kyler Phillips':'카일러 필립스','Kyoji Horiguchi':'호리구치 쿄지',
+  'Lance Gibson Jr.':'랜스 깁슨 주니어','Levan Chokheli':'레반 초헬리','Lone’er Kavanagh':'로너 캐버나','Lone\'er Kavanagh':'로너 캐버나','Loopy Godinez':'루피 고디네스','Lorenzo Parente':'로렌초 파렌테',
+  'Louie Sutherland':'루이 서덜랜드','Louis Lee Scott':'루이스 리 스콧','Luana Santos':'루아나 산투스','Luciano Pereira':'루시아누 페레이라','Luke Riley':'루크 라일리',
+  'Macy Chiasson':'메이시 샤이슨','Magomed Tuchalov':'마고메드 투찰로프','Magomed Zaynukov':'마고메드 자이누코프','Mairon Santos':'마이론 산투스','Malcolm Wellmaker':'맬컴 웰메이커',
+  'Manolo Zecchini':'마놀로 제키니','MarQuel Mederos':'마켈 메데로스','Marc-Andre Barriault':'마크앙드레 바리오','Marco Tulio':'마르쿠 툴리우','Marcus McGhee':'마커스 맥기',
+  'Marina Spasić':'마리나 스파시치','Mario Bautista':'마리오 바티스타','Mario Pinto':'마리우 핀투','Mateusz Rębecki':'마테우시 렘베츠키','Mathilde Aschenbrenner':'마틸드 아셴브레너',
+  'Matthieu Letho Duclos':'마티외 레토 뒤클로','Mauricio Partida':'마우리시오 파르티다','Mauricio Ruffy':'마우리시우 후피','Maycee Barber':'메이시 바버','Mehemmedeli Osmanli':'메헴메델리 오스만리',
+  'Melissa Croden':'멀리사 크로든','Melissa Mullins':'멀리사 멀린스','Meng Bo':'멍보','Michael Aljarouj':'마이클 알자루즈','Michael Johnson':'마이클 존슨',
+  'Michelle Montague':'미셸 몬터규','Mike Malott':'마이크 말롯','Miranda Maverick':'미랜다 매버릭','Mitch Raposo':'미치 라포소','Mitch McKee':'미치 매키','Mizuki':'미즈키',
+  'Modestas Bukauskas':'모데스타스 부카우스카스','Modestino Rodrigues':'모데스치누 호드리게스','Montel Jackson':'몬텔 잭슨','Muhammad Saidov':'무함마드 사이도프','Natalia Silva':'나탈리아 실바',
+  'Nathaniel Wood':'너새니얼 우드','Navajo Stirling':'나바호 스털링','Neil Magny':'닐 매그니','Nick Klein':'닉 클라인','Nilson Rojas':'닐손 로하스',
+  'Nina Milošević':'니나 밀로셰비치','Nora Cornolle':'노라 코르놀','Ollie Schmid':'올리 슈미드','Oualy Tandia':'왈리 탄디아','Pat Sabatini':'팻 사바티니',
+  'Patricio Pitbull':'파트리시우 핏불','Paulo Costa':'파울루 코스타','Pavel Andrusca':'파벨 안드루스카','Payton Talbott':'페이턴 탤벗','Piera Rodriguez':'피에라 로드리게스',
+  'Piero Guaylupo':'피에로 과일루포','Quentin Pasley':'쿠엔틴 패슬리','Rabindra Dhant':'라빈드라 단트','Ramazan Temirov':'라마잔 테미로프','Ramiro Jimenez':'라미로 히메네스',
+  'Ramon Taveras':'라몬 타베라스','Raul Rosas Jr.':'라울 로사스 주니어','Regina Tarin':'레히나 타린','Rei Tsuruya':'츠루야 레이','Rizvan Kuniev':'리즈반 쿠니예프',
+  'Robert Bryczek':'로베르트 브리체크','Robert Valentin':'로버트 밸런틴','Roberto Soldić':'로베르토 솔디치','Roman Puga':'로만 푸가','Roque Conceição':'호키 콘세이상',
+  'Ryan Loder':'라이언 로더','Ryan Spann':'라이언 스팬','Ryo Tajima':'타지마 료','Sam Hughes':'샘 휴스','Sam Patterson':'샘 패터슨',
+  'Sean Clancy Jr.':'숀 클랜시 주니어','Sean King III':'숀 킹 3세','Serghei Spivac':'세르게이 스피바크','Serhiy Sidey':'세르히 시데이','Shanelle Dyer':'섀넬 다이어',
+  'Shara Magomedov':'샤라 마고메도프','Shelda Chipito':'셸다 치피토','Smilla Sundell':'스밀라 순델','Steven Asplund':'스티븐 애스플런드','Stiven Shehu':'스티븐 셰후',
+  'Sumudaerji':'수무다얼지','Tabatha Ricci':'타바타 히치','Takaya Suzuki':'스즈키 타카야','Talita Alencar':'탈리타 알렝카르','Tallison Teixeira':'탈리손 테이셰이라',
+  'Taner Trembley':'테이너 트렘블리','Thomas Petersen':'토마스 페테르센','Tofiq Musayev':'토피크 무사예프','Tom Nolan':'톰 놀런','Toshiomi Kazama':'카자마 토시오미',
+  'Tracy Cortez':'트레이시 코르테스','Trent Miller':'트렌트 밀러','Tresean Gore':'트레션 고어','Ty Miller':'타이 밀러','Uran Satybaldiev':'우란 사티발디예프',
+  'Uroš Medić':'우로시 메디치','Valter Walker':'발테르 워커','Vinicius Oliveira':'비니시우스 올리베이라','Vitor Petrino':'비토르 페트리노','Vlasto Čepo':'블라스토 체포',
+  'Waldo Cortes Acosta':'왈도 코르테스 아코스타','Wang Cong':'왕충','Yadier del Valle':'야디에르 델바예','Yana Santos':'야나 산투스','Yaroslav Amosov':'야로슬라프 아모소프',
+  'Youssef Zalal':'유세프 잘랄','Zakaria Hamou':'자카리아 하무','Opponent TBA':'상대 미정',
+  'Baisangur Susurkaev':'바이산구르 수수르카예프','Ateba Gautier':'아테바 고티에','Navajo Stirling':'나바호 스털링','Daniel Zellhuber':'다니엘 젤후버','Tatsuro Taira':'타이라 타쓰로',
+  'SeungWoo Choi':'최승우','Dong Hyun Ma':'마동현','Azamat Murzakanov':'아자마트 무르자카노프','Muhammad Naimov':'무함마드 나이모프'
+});
+
+/* 떠오르는 유망주: 랭킹은 낮거나 없어도 주목받는 선수. 전적·나이는 ESPN에서 실시간으로 받아요 */
+window.PROSPECTS = [
+  { name:'Raul Rosas Jr.', id:5088844, tag:'최연소 UFC 승리', why:'2004년생. 18세에 UFC에서 이기며 최연소 승리 기록을 세운 밴텀급 그래플러.' },
+  { name:'Kevin Vallejos', id:5145681, tag:'19승 1패 신성', why:'2001년생 아르헨티나 페더급. 13번을 KO·TKO로 끝낸 공격형 타격가.' },
+  { name:'Navajo Stirling', id:5216713, tag:'무패 · 시티킥복싱', why:'아데산야·볼카노프스키를 키운 뉴질랜드 시티킥복싱 소속 라이트헤비급.' },
+  { name:'Baisangur Susurkaev', id:5296753, tag:'무패 미들급', why:'2001년생. 전승 행진 중 대부분을 KO·TKO로 끝냈다.' },
+  { name:'Abdul Rakhman Yakhyaev', id:5291025, tag:'무패 라이트헤비급', why:'2001년생. 타격과 서브미션 양쪽으로 전승을 이어 가는 중.' },
+  { name:'Jacobe Smith', id:5149961, tag:'무패 웰터급', why:'레슬링 기반의 웰터급. 대부분의 승리를 KO·TKO로 따냈다.' },
+  { name:'Ateba Gautier', id:5218421, tag:'KO 파워', why:'2002년생 카메룬 출신 미들급. 승리 대부분이 KO·TKO.' },
+  { name:'Mauricio Ruffy', id:5122238, tag:'하이라이트 KO', why:'브라질 파이팅 너즈 소속. 킹 그린을 스피닝 휠킥으로 쓰러뜨리며 이름을 알렸다.' },
+  { name:'Shara Magomedov', id:4421784, tag:'"불릿" 쇼맨', why:'다게스탄 출신 미들급 타격가. 더블 스피닝 백피스트 KO로 화제가 됐다.' },
+  { name:'Valter Walker', id:5147389, tag:'서브미션 헤비급', why:'조니 워커의 동생. 헤비급에서 다리 관절기로 연승을 쌓았다.' },
+  { name:'Payton Talbott', id:5144008, tag:'밴텀급 스트라이커', why:'데이나 화이트 컨텐더 시리즈 출신. 승리 대부분이 KO·TKO.' },
+  { name:'Quillan Salkilld', id:5157667, tag:'호주 신성', why:'호주 라이트급 기대주. 타격과 그라운드 양쪽으로 피니시한다.' },
+  { name:'Esteban Ribovics', id:5074131, tag:'난타전 장인', why:'다니엘 젤후버와의 혈전으로 그해 최고의 경기 후보에 올랐던 아르헨티나 라이트급.' },
+  { name:'Islam Dulatov', id:5212748, tag:'KO 웰터급', why:'독일 웰터급. KO·TKO 위주로 승리를 쌓아 온 타격가.' },
+  { name:'Mairon Santos', id:4914573, tag:'19승 1패', why:'브라질 페더급. 라스베이거스 엑스트림 쿠튀르에서 훈련한다.' },
+  { name:'Lone\'er Kavanagh', id:5147737, tag:'영국 플라이급', why:'잉글랜드 플라이급 기대주. 빠른 손과 압박이 강점.' },
+  { name:'Ramazan Temirov', id:4895691, tag:'플라이급 다크호스', why:'우즈베키스탄 플라이급. 20승 이상을 쌓은 베테랑 유망주.' },
+  { name:'Hecher Sosa', id:5236383, tag:'스페인 밴텀급', why:'스페인 밴텀급 기대주. 타격과 그래플링이 고르게 좋다.' }
+];
+
+/* 한국 선수 (ESPN 이름 기준) */
+window.KOREANS = [
+  { name:'JooSang Yoo', id:5282139 }, { name:'JunYong Park', id:4275043 }, { name:'SeungWoo Choi', id:4420412 },
+  { name:'Dong Hyun Ma', id:3953367 }, { name:'Bo Hyun Park', id:5223224 }
+];

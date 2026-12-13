@@ -117,6 +117,75 @@ def parse_groups(h):
     return out
 
 
+def slugify(name):
+    import unicodedata
+    s = unicodedata.normalize("NFD", name)
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn").lower().replace("'", "").replace("’", "")
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s
+
+
+def espn_missing():
+    """ESPN 일정에 나오지만 ESPN 프로필 사진이 없는 UFC 선수 이름."""
+    out = {}
+    try:
+        u = "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard?limit=200&dates=" + \
+            (NOW - timedelta(days=10)).strftime("%Y%m%d") + "-" + (NOW + timedelta(days=200)).strftime("%Y%m%d")
+        req = urllib.request.Request(u, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            j = json.load(r)
+    except Exception as e:  # noqa: BLE001
+        print("espn scoreboard failed", e, file=sys.stderr)
+        return out
+    for ev in j.get("events", []):
+        for c in ev.get("competitions", []):
+            for x in c.get("competitors", []):
+                a = x.get("athlete") or {}
+                n, i = a.get("displayName"), x.get("id") or a.get("id")
+                if not n or not i or re.search(r"\bTBA\b|TBD", n):
+                    continue
+                try:
+                    h = urllib.request.Request(f"https://a.espncdn.com/i/headshots/mma/players/full/{i}.png", method="HEAD", headers={"User-Agent": UA})
+                    urllib.request.urlopen(h, timeout=15).close()
+                except Exception:  # noqa: BLE001
+                    out[n] = slugify(n)
+    return out
+
+
+def athlete_photo(slug):
+    """UFC 공식 선수 페이지의 프로필 사진 주소. 없으면 빈 문자열."""
+    for base in ("https://www.ufc.com", BASE):
+        req = urllib.request.Request(f"{base}/athlete/{slug}", headers={"User-Agent": UA, "Accept-Language": "en"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                if "/search" in r.geturl():
+                    continue
+                h = r.read().decode("utf-8", "ignore")
+        except Exception:  # noqa: BLE001
+            continue
+        m = re.search(r'<img[^>]+src="([^"]+athlete_bio_full_body[^"]+)"', h) or re.search(r'hero-profile__image[^>]*src="([^"]+)"', h)
+        if m:
+            return absurl(html.unescape(m.group(1)))
+        time.sleep(15)
+    return ""
+
+
+def fill_photos(data, old):
+    """ESPN에 사진이 없는 출전 선수만 하루 한 번, 한 번에 최대 12명씩 UFC.com에서 찾습니다 (crawl-delay 15초)."""
+    photos, tried = dict(old.get("photos", {})), dict(old.get("photoTried", {}))
+    miss = espn_missing()
+    today = NOW.strftime("%Y-%m-%d")
+    todo = [(n, s) for n, s in miss.items() if n not in photos and (NOW - datetime.fromisoformat(tried.get(n, "2000-01-01")).replace(tzinfo=timezone.utc)).days >= 7][:12]
+    for n, slug in todo:
+        time.sleep(15)
+        u = athlete_photo(slug)
+        tried[n] = today
+        if u:
+            photos[n] = u
+        print("photo", n, bool(u))
+    data["photos"], data["photoTried"] = photos, tried
+
+
 def main():
     try:
         with open(OUT, encoding="utf-8") as fh:
@@ -141,6 +210,12 @@ def main():
     if ranks:
         data["rankings"] = ranks
     print("rankings", len(ranks))
+
+    try:
+        fill_photos(data, old)
+    except Exception as e:  # noqa: BLE001
+        print("photos failed", e, file=sys.stderr)
+        data["photos"], data["photoTried"] = old.get("photos", {}), old.get("photoTried", {})
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:

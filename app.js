@@ -71,7 +71,8 @@ function applyWiki(){
   document.querySelectorAll('img[data-pname]:not([src])').forEach(img => { const u = WIKI[img.dataset.pname]; if (u) { img.className = 'wk'; img.dataset.wk = 1; img.src = u; } });
 }
 window.__imgFail = img => {
-  const n = img.dataset.pname;
+  const n = img.dataset.pname, u2 = (UFC.photos||{})[n];
+  if (u2 && !img.dataset.uf) { img.dataset.uf = 1; img.className = 'uf'; img.src = u2; return; }
   if (img.dataset.wk || !WIKI_OK.has(keyOf(n))) return img.remove();
   img.dataset.wk = 1; img.removeAttribute('src');
   const u = WIKI[n]; if (u) { img.className = 'wk'; img.src = u; } else if (u === undefined) queueWiki(n); else img.remove();
@@ -522,11 +523,12 @@ function nameHTML(n, { tag=false, en=false } = {}){
 }
 const shot = id => id ? `https://a.espncdn.com/i/headshots/mma/players/full/${id}.png` : '';
 function avatar(n, id){
-  const f = famous(n), p = PEOPLE.get(keyOf(n)); id = id || f?.id || p?.id;
+  const f = famous(n), p = PEOPLE.get(keyOf(n)); id = id || f?.id || p?.id || PROS.get(keyOf(n))?.id || KORS.get(keyOf(n))?.id;
+  const uf = !id && (UFC.photos||{})[n];
   const ini = esc((disp(n)||'?').replace(/[^\p{L}]/gu,'').slice(0,1));
   const bi = !id && bcImg(n);
-  const src = id ? shot(id) : bi || (WIKI_OK.has(keyOf(n)) ? wikiImg(n) : '');
-  return `<span class="avatar">${ini}<img ${src?`src="${esc(src)}"`:''} class="${id||bi?'':'wk'}${bi?' sd':''}" ${id?'':'data-wk="1"'} data-pname="${esc(n)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="__imgFail(this)"></span>`;
+  const src = id ? shot(id) : uf || bi || (WIKI_OK.has(keyOf(n)) ? wikiImg(n) : '');
+  return `<span class="avatar">${ini}<img ${src?`src="${esc(src)}"`:''} class="${uf?'uf':id||bi?'':'wk'}${bi?' sd':''}" ${id||uf?'':'data-wk="1"'} data-pname="${esc(n)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="__imgFail(this)"></span>`;
 }
 const orgBadge = lg => `<span class="org ${lg}">${esc(LEAGUES[lg]?.label || (lg==='boxing'?'복싱':lg))}</span>`;
 const mClass = m => /KO|TKO/.test(m) ? 'mthd ko' : /서브미션/.test(m) ? 'mthd sub' : 'mthd';
@@ -551,10 +553,10 @@ function eventRow(e, { results=false } = {}){
   if (e.state==='in') sub = `<span class="live">LIVE</span> ${esc(e.city||e.venue)}`;
   else if (results || e.state==='post') { const w = m && (m.a.w?m.a:m.b.w?m.b:null); sub = m ? (w ? `${esc(disp(w.name))} 승${m.method?' · '+esc(m.method):''}` : (m.done ? '무승부/NC' : esc(e.venue))) : esc(e.venue); }
   else { const dd = Math.ceil((new Date(kst(d,{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\. ?/g,'-').replace(/-$/,'')+'T00:00:00+09:00') - new Date(kst(Date.now(),{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\. ?/g,'-').replace(/-$/,'')+'T00:00:00+09:00')) / 864e5);
-    sub = `<span class="dday${dd<=7?' soon':''}">${dd<=0?'오늘':'D-'+dd}</span>${kst(d,{hour:'numeric',minute:'2-digit'})} KST${m && m.a.name!=='미정' ? ` · ${esc(disp(m.a.name))} vs ${esc(disp(m.b.name))}` : ''} · ${esc(e.city||e.venue||'장소 미정')}`; }
+    sub = `<span class="dday${dd<=7?' soon':''}">${dd<=0?'오늘':'D-'+dd}</span>${kst(d,{hour:'numeric',minute:'2-digit'})} KST${m && m.a.name!=='미정' ? ` · ${esc(disp(m.a.name))} vs ${esc(disp(m.b.name))}` : ''} · ${esc(placeKo(e.city)||e.venue||'장소 미정')}`; }
   return `<button class="row" data-ev="${e.lg}:${e.id}">
     <span class="datebox"><b>${kst(d,{day:'numeric'}).replace('일','')}</b><small>${kst(d,{weekday:'short'})}</small></span>
-    <span class="main"><span class="t">${orgBadge(e.lg)} ${esc(e.name)}</span><span class="s">${tb?`<span class="tt">${esc(tb.k)}</span> · `:''}${leg?'<span class="lgd">레전드 매치</span> · ':''}${sub}</span></span>${chev}</button>`;
+    <span class="main"><span class="t">${orgBadge(e.lg)} ${esc(evName(e))}</span><span class="s">${tb?`<span class="tt">${esc(tb.k)}</span> · `:''}${leg?'<span class="lgd">레전드 매치</span> · ':''}${sub}</span></span>${chev}</button>`;
 }
 /* 인기 매치 카드 */
 const dayKey = d => kst(d, { year:'numeric', month:'2-digit', day:'2-digit' });
@@ -562,9 +564,9 @@ function dayLabel(d){ const k = dayKey(d), now = Date.now(); return k === dayKey
 function popCard(e, f){
   const t = titleOf(f, e), w = f.done ? (f.a.w ? f.a : f.b.w ? f.b : null) : null;
   const side = s => `<div class="${w && w!==s ? 'lost' : ''}">${avatar(s.name, s.id)}<div class="n">${nameHTML(s.name)}</div><div class="r">${rankBadge(s.name)}${recOf(s.name, s.rec, s.id)}</div></div>`;
-  const dl = dayLabel(f.date || e.date), hot = f.state === 'in' || dl === '오늘';
-  return `<button class="pc${hot ? ' hot' : ''}" data-mu="${muKey(e, f)}">
-    <div class="pm">${orgBadge(e.lg)}${f.state==='in' ? '<span class="live">LIVE</span>' : dl ? `<span class="when-tag${hot ? ' on' : ''}">${dl}</span>` : ''}<span>${kst(f.date||e.date,{month:'numeric',day:'numeric',weekday:'short'})}</span><span>· ${esc(wc(f.wc))}</span></div>
+  const dl = dayLabel(f.date || e.date), hot = f.state === 'in' || dl === '오늘', nw = state.favNew?.[muKey(e, f)] && !f.done;
+  return `<button class="pc${hot ? ' hot' : ''}${f.state === 'in' ? ' on-air' : ''}" data-mu="${muKey(e, f)}">
+    <div class="pm">${orgBadge(e.lg)}${nw ? '<span class="new-tag">NEW</span>' : ''}${f.state==='in' ? '<span class="live">LIVE</span>' : dl ? `<span class="when-tag${hot ? ' on' : ''}">${dl}</span>` : ''}<span>${kst(f.date||e.date,{month:'numeric',day:'numeric',weekday:'short'})}</span><span>· ${esc(wc(f.wc))}</span></div>
     <div class="duo">${side(f.a)}<span class="vs">VS</span>${side(f.b)}</div>
     ${storyOf(f) ? `<div class="sl">${esc(storyOf(f).h)}</div>` : ''}<div class="foot2">${titleBadge(t)}${f===mainOf(e)&&!t?'<span class="mthd">메인 이벤트</span>':''}${f.done?resultLine(f):''}</div></button>`;
 }
@@ -636,7 +638,9 @@ function renderSchedule(){
   heroEv = heroEv || up.find(e => mainOf(e));
   const heroFight = heroEv ? (heroF || mainOf(heroEv)) : null;
   const { list: pop, today: popToday } = popularNow(live, recent, up, heroFight);
+  const mine = favFights().filter(x => state.schedOrg === 'all' || x.e.lg === state.schedOrg);
   $('#heroWrap').innerHTML = (heroEv ? poster(heroEv, heroFight) : '') +
+    (mine.length ? `<div class="section-h"><h2>내 선수 경기</h2><button class="s" data-goto="fighters" data-fk2="fav">즐겨찾기 ${state.favs.size}명</button></div>${popStrip(mine)}` : !state.favs.size ? `<button class="hint" data-goto="fighters"><span class="hint-i">${star}</span><span><b>좋아하는 선수를 즐겨찾기해 보세요</b><small>경기가 잡히는 대로 여기에 먼저 띄워 드려요</small></span>${chev}</button>` : '') +
     (pop.length ? `<div class="section-h"><h2>인기 매치</h2><span>${popToday ? `오늘·최근 결과 ${popToday} · ` : ''}총 ${pop.length}경기</span></div>${popStrip(pop)}` : '');
   $('#liveWrap').innerHTML = live.length > 1 ? `<div class="section-h"><h2>지금 진행 중</h2></div><div class="group">${live.map(e=>eventRow(e)).join('')}</div>` : '';
   const rest = up.filter(e => e !== heroEv);
@@ -669,7 +673,7 @@ function poster(e, m = mainOf(e)){
     <div class="vs" aria-hidden="true">VS</div>
     <div class="names"><div class="nm a">${sur(m.a.name)}${sm(m.a)}</div><div class="nm b">${sur(m.b.name)}${sm(m.b)}</div></div>
     ${sl ? `<div class="sline"><b>${esc(sl.h)}</b><span>관전 포인트 보기</span></div>` : `<div class="sline"><span>관전 포인트 · 테일 오브 더 테이프 보기</span></div>`}
-    <div class="bottom"><div class="ev"><b>${esc(e.name)}</b>${esc(wc(m.wc))} ${m.rounds}라운드 · ${kst(when,{hour:'numeric',minute:'2-digit'})} KST</div>
+    <div class="bottom"><div class="ev"><b>${esc(evName(e))}</b>${esc(wc(m.wc))} ${m.rounds}라운드 · ${kst(when,{hour:'numeric',minute:'2-digit'})} KST</div>
     <div class="count" data-to="${when}" aria-label="남은 시간"><div><b data-u="d">0</b><small>일</small></div><div><b data-u="h">00</b><small>시간</small></div><div><b data-u="m">00</b><small>분</small></div><div><b data-u="s">00</b><small>초</small></div></div></div>
   </button>`;
 }
@@ -727,7 +731,7 @@ async function loadUFC(force){
   if (!force && ufcAt && Date.now() - ufcAt < 10*60e3) return UFC;
   if (ufcP) return ufcP;
   ufcP = getJSON(`data/ufc.json?v=${Math.floor(Date.now()/6e5)}`, 12000).then(j => {
-    Object.assign(UFC, { news:j.news||[], rankings:j.rankings||[], updated:j.updated||'' });
+    Object.assign(UFC, { news:j.news||[], rankings:j.rankings||[], photos:j.photos||{}, updated:j.updated||'' });
     ufcAt = Date.now(); store.set('ufc', UFC); return UFC;
   }).finally(() => { ufcP = null; });
   return ufcP;
@@ -882,33 +886,55 @@ function renderBCFighters(match){
   applyWiki();
 }
 function renderFighters(){
-  const q = keyOf(state.q).replace(/ /g,''), qRaw = state.q.trim().toLowerCase(), k = state.fK;
+  const q = keyOf(state.q).replace(/ /g,''), qRaw = state.q.trim().toLowerCase(), k = state.fK === 'mma' ? 'all' : state.fK;
   if (k === 'bc') return renderBCFighters((n, f, extra) => !qRaw || keyOf(n).replace(/ /g,'').includes(q) || String(extra||'').toLowerCase().includes(qRaw));
-  const match = (n, f) => !qRaw || keyOf(n).replace(/ /g,'').includes(q) || (f && [f.ko,f.nick,f.tag,f.div,f.org].join(' ').toLowerCase().includes(qRaw)) || (korName(n)||'').includes(state.q.trim()) || (bcInfo(n)?.nick||'').toLowerCase().includes(qRaw);
-  const sportOk = f => k==='all' || k==='fav' || (f ? f.sport===k : k==='mma');
+  const match = (n, f) => !qRaw || keyOf(n).replace(/ /g,'').includes(q) || (f && [f.ko,f.nick,f.tag,f.div,f.org].join(' ').toLowerCase().includes(qRaw)) || disp(n).replace(/ /g,'').includes(state.q.trim().replace(/ /g,'')) || (bcInfo(n)?.nick||'').toLowerCase().includes(qRaw);
   let html = '';
-  const favs = [...state.favs].map(x => FIGHTERS.find(f=>keyOf(f.name)===x)?.name || PEOPLE.get(x)?.name).filter(Boolean).filter(n=>match(n,famous(n)));
-  if ((k==='fav' || k==='all') && favs.length) html += `<div class="section-h"><h2>즐겨찾기</h2><span>${favs.length}명</span></div><div class="group">${favs.map(n=>fighterRow(n)).join('')}</div>`;
-  if (k==='fav' && !favs.length) html += `<div class="empty"><b>즐겨찾기한 선수가 없어요</b>선수 옆의 별을 눌러 추가하면 여기 모여요.</div>`;
+  const favs = [...state.favs].map(x => FIGHTERS.find(f=>keyOf(f.name)===x)?.name || PEOPLE.get(x)?.name || PROS.get(x)?.name || KORS.get(x)?.name || (BCI.get?.(x)?.name)).filter(Boolean).filter(n=>match(n,famous(n)));
+  if ((k==='fav' || k==='all') && favs.length) {
+    html += secH('즐겨찾기', `${favs.length}명`) + fgrid(favs.map(n => fcard(n)));
+    const ff = favFights();
+    html += secH('내 선수 경기', ff.length ? `${ff.length}경기 · 새 경기는 자동 추가` : '') + (ff.length ? popStrip(ff) : `<div class="empty"><b>잡힌 경기가 아직 없어요</b>즐겨찾기한 선수의 경기가 발표되면 여기와 일정 탭에 바로 떠요.</div>`);
+  }
+  if (k==='fav' && !favs.length) html += `<div class="empty"><b>즐겨찾기한 선수가 없어요</b>선수 카드의 별을 누르면 여기 모이고, 그 선수의 경기가 잡히는 대로 알려 드려요.</div>`;
   if (k !== 'fav') {
-    const stars = FIGHTERS.filter(f => sportOk(f) && match(f.name, f));
-    if (stars.length) html += `<div class="section-h"><h2>레전드 & 스타</h2><span>${stars.length}명</span></div><div class="group">${stars.map(f=>fighterRow(f.name)).join('')}</div>`;
+    const ups = k === 'boxing' ? [] : upcomingPeople().filter(s => !/^(미정|TBA|Opponent TBA)$/i.test(s.name)).map(s => ({ ...s, sc: promScore(s, s.f, s.ev) }));
+    if (k === 'all') {
+      const hot = ups.filter(s => s.sc >= 40 && match(s.name, famous(s.name))).sort((a,b) => b.sc - a.sc || new Date(a.ev.date) - new Date(b.ev.date));
+      if (hot.length) html += secH('주목할 출전 선수', `${hot.length}명 · 랭킹·화제성 순`) + fgrid(hot.slice(0, state.moreHot ? 99 : 10).map(s => fcard(s.name, { id:s.id, rec:s.rec }))) + (hot.length > 10 && !state.moreHot ? `<button class="more-btn" data-more="Hot">${hot.length - 10}명 더 보기</button>` : '');
+      const pros = (window.PROSPECTS||[]).filter(p => match(p.name));
+      if (pros.length) html += secH('떠오르는 유망주', '신인·하위 랭커 중 주목할 선수') + fstrip(pros.map(p => fcard(p.name, { id:p.id, tag:p.tag, why:p.why, sub:'' })));
+      const korSeen = new Set(), kor = [...FIGHTERS.filter(isKorFamous).map(f => f.name), ...(window.KOREANS||[]).map(x => x.name)].filter(n => { const d = disp(n); return !korSeen.has(d) && korSeen.add(d) && match(n, famous(n)); });
+      if (kor.length) html += secH('코리안 파이터', `${kor.length}명`) + fstrip(kor.map(n => fcard(n)));
+    }
+    const stars = FIGHTERS.filter(f => (k === 'all' || f.sport === k) && match(f.name, f));
+    const mma = stars.filter(f => f.sport === 'mma'), box = stars.filter(f => f.sport === 'boxing');
+    if (mma.length) html += secH('MMA 레전드 & 스타', `${mma.length}명`) + fgrid(mma.map(f => fcard(f.name)));
+    if (box.length) html += secH('복싱 레전드 & 스타', `${box.length}명`) + fgrid(box.map(f => fcard(f.name, { nx:false })));
     if (k !== 'boxing' && BC.at) {
       const bcTop = [...BCI.values()].filter(i => i.famous && (i.champ || i.tw) && match(i.name)).sort((a,b) => b.score - a.score);
-      if (bcTop.length) html += `<div class="section-h"><h2>블랙컴뱃 챔피언 출신</h2><button class="s" data-fk="bc" style="font-size:13px">블랙컴뱃 전체 선수</button></div><div class="group">${bcTop.map(bcRow).join('')}</div>`;
+      if (bcTop.length) html += `<div class="section-h"><h2>블랙컴뱃 챔피언 출신</h2><button class="s" data-fk="bc" style="font-size:13px">블랙컴뱃 전체 선수</button></div>` +
+        fgrid(bcTop.map(i => fcard(i.name, { tag:i.tag || (i.champ ? '챔피언' : ''), rec:i.rec || `${i.w}-${i.l}-${i.d}`, nx:false, sub:`블랙컴뱃 ${i.w}승 ${i.l}패${i.tw ? ` · 타이틀전 ${i.tw}승` : ''}` })));
     }
-    if (k !== 'boxing') {
-      const ups = upcomingPeople().filter(s => !famous(s.name) && match(s.name)).sort((a,b)=>new Date(a.ev.date)-new Date(b.ev.date));
-      if (ups.length) html += `<div class="section-h"><h2>출전 예정 선수</h2><span>${ups.length}명</span></div><div class="group">${ups.map(s=>fighterRow(s.name, `${kst(s.ev.date,{month:'numeric',day:'numeric'})} ${esc(LEAGUES[s.ev.lg]?.label||'')} · ${esc(wc(s.f.wc))}`)).join('')}</div>`;
+    if (k === 'all') {
+      const rest = ups.filter(s => s.sc < 40 && match(s.name));
+      if (rest.length) {
+        html += secH('그 밖의 출전 선수', `${rest.length}명 · 대회별`);
+        if (state.moreRest || qRaw) {
+          const byEv = new Map(); rest.sort((a,b) => new Date(a.ev.date) - new Date(b.ev.date)).forEach(s => { const key = s.ev.lg + s.ev.id; if (!byEv.has(key)) byEv.set(key, { e:s.ev, l:[] }); byEv.get(key).l.push(s); });
+          html += [...byEv.values()].map(({ e, l }) => `<div class="evblk"><button class="evh" data-ev="${e.lg}:${e.id}">${orgBadge(e.lg)}<b>${esc(evName(e))}</b><span>${kst(e.date,{month:'numeric',day:'numeric'})}</span>${chev}</button><div class="mini">${l.map(miniRow).join('')}</div></div>`).join('');
+        } else html += `<button class="more-btn" data-more="Rest">대회별로 ${rest.length}명 모두 보기</button>`;
+      }
       if (qRaw) {
         const shown = new Set([...stars.map(f=>keyOf(f.name)), ...ups.map(s=>keyOf(s.name)), ...[...BCI.values()].filter(i => i.champ || i.tw).map(i => keyOf(i.name))]);
         const others = [...PEOPLE.values()].filter(p => !shown.has(keyOf(p.name)) && match(p.name)).slice(0,40);
-        if (others.length) html += `<div class="section-h"><h2>기록 속 선수</h2><span>${others.length}명</span></div><div class="group">${others.map(p=>fighterRow(p.name)).join('')}</div>`;
+        if (others.length) html += secH('기록 속 선수', `${others.length}명`) + fgrid(others.map(p => fcard(p.name)));
       }
     }
-    if (!html) html = `<div class="empty"><b>"${esc(state.q)}"에 맞는 선수가 없어요</b>영문 이름이나 별명으로도 찾을 수 있어요.</div>`;
+    if (!html) html = `<div class="empty"><b>"${esc(state.q)}"에 맞는 선수가 없어요</b>한글·영문 이름이나 별명으로 찾을 수 있어요.</div>`;
   }
   $('#fightersWrap').innerHTML = html;
+  initStrips();
 }
 
 /* ───────── 시트 */
@@ -943,14 +969,14 @@ function openEvent(key){
   const fs = e.fights.slice().reverse();
   const when = kst(e.date,{year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
   const done = e.fights.filter(f=>f.done).length;
-  const html = `<div class="hero">${e.state==='in'?'<span class="live">LIVE</span>':orgBadge(e.lg)}<h3>${esc(e.name)}</h3>
-    <p>${when} KST</p><p>${esc([e.venue, e.city].filter(Boolean).join(' · '))}</p>${(e.tv||[]).length?`<p>미국 중계 · ${esc(e.tv.join(', '))}</p>`:''}
+  const html = `<div class="hero">${e.state==='in'?'<span class="live">LIVE</span>':orgBadge(e.lg)}<h3>${esc(evName(e))}</h3>${evName(e)!==e.name?`<p class="en">${esc(e.name)}</p>`:''}
+    <p>${when} KST</p><p>${esc([e.venue, placeKo(e.city)].filter(Boolean).join(' · '))}</p>${(e.tv||[]).length?`<p>미국 중계 · ${esc(e.tv.join(', '))}</p>`:''}
     ${e.state==='pre'?`<div class="ev-actions"><button class="chip" data-ics="${e.lg}:${e.id}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>캘린더에 추가</button></div>`:''}</div>
     ${e.state==='pre'?`<div class="stats"><div class="stat"><b>${e.fights.length}</b><small>경기</small></div><div class="stat"><b>${Math.max(0,Math.ceil((new Date(e.date)-Date.now())/864e5))}</b><small>일 남음</small></div><div class="stat"><b>${e.fights.filter(f=>famous(f.a.name)||famous(f.b.name)).length}</b><small>스타 출전</small></div></div>`
     : `<div class="stats"><div class="stat"><b>${done}/${e.fights.length}</b><small>경기 종료</small></div><div class="stat"><b>${e.fights.filter(f=>/KO/.test(f.method)).length}</b><small>KO/TKO</small></div><div class="stat"><b>${e.fights.filter(f=>f.method==='서브미션').length}</b><small>서브미션</small></div></div>`}
     <div class="card-sec">대진표</div><div class="group">${fs.map((f,i)=>fightHTML(f, i===0, e)).join('') || '<div class="empty" style="margin:0;border:0">대진이 아직 발표되지 않았어요.</div>'}</div>
     ${e.state==='in'?'<p class="foot">경기 중에는 30초마다 자동으로 갱신돼요.</p>':''}`;
-  openSheet(e.name, html, $('#sheet').classList.contains('on'));
+  openSheet(evName(e), html, $('#sheet').classList.contains('on'));
 }
 function legendHTML(l){
   const side = (n, c, w) => `<button class="side ${c} ${!l.draw&&!w?'lost':''}" data-f="${esc(n)}">${avatar(n)}<span class="who"><span class="nm">${nameHTML(n)}${w&&!l.draw?'<span class="wflag">승</span>':''}</span><span class="rec">${esc(famous(n)?.tag||'')}</span></span></button>`;
@@ -983,7 +1009,7 @@ function openFighter(n){
   const rec = pre?.sum || p?.rec || (f?.name==='Floyd Mayweather' ? '50-0-0' : f?.name==='Khabib Nurmagomedov' ? '29-0-0' : '');
   const pastRow = x => { const me = keyOf(x.f.a.name)===k ? x.f.a : x.f.b, op = me===x.f.a ? x.f.b : x.f.a;
     const r = me.w ? '<b class="win">승</b>' : (x.f.a.w||x.f.b.w) ? '<b style="color:var(--red)">패</b>' : '<b style="color:var(--muted)">무</b>';
-    return `<button class="row" data-ev="${x.e.lg}:${x.e.id}"><span class="datebox" style="width:30px">${r}</span><span class="main"><span class="t">vs ${nameHTML(op.name)}</span><span class="s">${titleOf(x.f,x.e)?`<span class="tt">${esc(titleOf(x.f,x.e).k)}</span> · `:''}${x.f.method?esc(x.f.method)+' · ':''}${kst(x.e.date,{year:'numeric',month:'short',day:'numeric'})} · ${esc(x.e.name)}</span></span>${chev}</button>`; };
+    return `<button class="row" data-ev="${x.e.lg}:${x.e.id}"><span class="datebox" style="width:30px">${r}</span><span class="main"><span class="t">vs ${nameHTML(op.name)}</span><span class="s">${titleOf(x.f,x.e)?`<span class="tt">${esc(titleOf(x.f,x.e).k)}</span> · `:''}${x.f.method?esc(x.f.method)+' · ':''}${kst(x.e.date,{year:'numeric',month:'short',day:'numeric'})} · ${esc(evName(x.e))}</span></span>${chev}</button>`; };
   const nick = f?.nick || pre?.nick || bcInfo(n)?.nick, rk = rankOf(n), pid = idOf(n, p?.id), psrc = pid ? shot(pid) : bcImg(n);
   const html = `<div class="pf-hero">${psrc ? `<img class="cut ${pid?'':'sd'}" src="${esc(psrc)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="ini" aria-hidden="true">${esc((disp(n)||'?')[0])}</span>`}
       <div class="pfx"><div class="pchips">${isChamp(n)?'<span class="pchip gold">현 챔피언</span>':''}${rk?`<span class="pchip">UFC ${esc(rk.div)} ${rk.r?'#'+rk.r:'챔피언'}</span>`:''}${f?`<span class="pchip red">${esc(f.tag)}</span>`:''}${bcInfo(n)?.tag && !(isChamp(n) && bcInfo(n).tag==='챔피언')?`<span class="pchip">${esc(bcInfo(n).tag)}</span>`:''}</div>
@@ -996,7 +1022,7 @@ function openFighter(n){
     ${(CHAMP.get(k)||[]).length?`<div class="note champ-note">현 챔피언 · ${(CHAMP.get(k)||[]).map(c=>`${esc(c.org)} ${esc(wc(c.div))}`).join(', ')}</div>`:''}
     ${f?`<div class="note">${esc(f.note)}</div>`:''}
     ${profileHTML(n)}
-    ${next?`<div class="card-sec">다음 경기</div><div class="group"><button class="row" data-mu="${muKey(next.e, next.f)}">${orgBadge(next.e.lg)}<span class="main"><span class="t">vs ${nameHTML(keyOf(next.f.a.name)===k?next.f.b.name:next.f.a.name)}</span><span class="s">${kst(next.e.date,{month:'long',day:'numeric',weekday:'short'})} · ${esc(next.e.name)}</span></span>${chev}</button></div>`:''}
+    ${next?`<div class="card-sec">다음 경기</div><div class="group"><button class="row" data-mu="${muKey(next.e, next.f)}">${orgBadge(next.e.lg)}<span class="main"><span class="t">vs ${nameHTML(keyOf(next.f.a.name)===k?next.f.b.name:next.f.a.name)}</span><span class="s">${kst(next.e.date,{month:'long',day:'numeric',weekday:'short'})} · ${esc(evName(next.e))}</span></span>${chev}</button></div>`:''}
     ${legends.length?`<div class="card-sec">레전드 매치</div><div class="group">${legends.map(l=>`<button class="row" data-legend="${l.i}"><span class="main"><span class="t"><span class="lgd"></span>${esc(l.hook)}</span><span class="s">${esc(disp(l.a))} ${l.draw?'vs':'def.'} ${esc(disp(l.b))} · ${l.date.slice(0,4)}</span></span>${chev}</button>`).join('')}</div>`:''}
     <div id="pfDetail" data-k="${esc(k)}">${pre ? detailHTML(pre) : '<div class="card-sec">상세 기록</div><div class="skeleton" style="height:120px"></div>'}</div>
     ${past.length && !(pre?.hist||[]).length ?`<div id="pfPast"><div class="card-sec">최근 경기</div><div class="group">${past.slice(0,10).map(pastRow).join('')}</div></div>`:''}
@@ -1160,7 +1186,7 @@ function openMatchup(key){
       <div class="msides">${side(f.a, 'a')}${side(f.b, 'b')}</div>
       ${f.done ? `<div class="mres">${resultLine(f)}</div>` : f.state === 'in' ? `<div class="mres">${resultLine(f)}</div>` : `<div class="count" data-to="${when}" aria-label="남은 시간"><div><b data-u="d">0</b><small>일</small></div><div><b data-u="h">00</b><small>시간</small></div><div><b data-u="m">00</b><small>분</small></div><div><b data-u="s">00</b><small>초</small></div></div>`}
     </div>
-    <button class="row evlink" data-ev="${e.lg}:${e.id}"><span class="main"><span class="t">${esc(e.name)}</span><span class="s">${kst(when,{year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'})} KST${e.venue?' · '+esc(e.venue):''}</span></span>${chev}</button>
+    <button class="row evlink" data-ev="${e.lg}:${e.id}"><span class="main"><span class="t">${esc(evName(e))}</span><span class="s">${kst(when,{year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'})} KST${e.venue?' · '+esc(e.venue):''}</span></span>${chev}</button>
     ${story ? `<div class="story"><small>경기 전 이야기</small><h4>${esc(story.h)}</h4><p>${esc(story.t)}</p></div>` : ''}
     <div class="card-sec">${f.done ? '경기 전 관전 포인트' : '관전 포인트'}</div><ul class="kpts" id="muPts">${ptsHTML(story, autoPoints(f, e, da.pre, db.pre))}</ul>
     <div class="card-sec">테일 오브 더 테이프</div><div id="muTot">${da.pre && db.pre ? taleHTML(f, da.pre, db.pre) : '<div class="skeleton" style="height:260px"></div>'}</div>
@@ -1204,11 +1230,133 @@ function downloadICS(key){
   const card = e.fights.slice().reverse().filter(f => f.a.name !== '미정').slice(0, 6).map(f => `${disp(f.a.name)} vs ${disp(f.b.name)}`).join('\n');
   const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CORNER//KO','CALSCALE:GREGORIAN','BEGIN:VEVENT',
     `UID:${e.lg}-${e.id}@corner-fight-app`, `DTSTAMP:${fmt(Date.now())}`, `DTSTART:${fmt(e.date)}`, `DTEND:${fmt(new Date(e.date).getTime() + 5*36e5)}`,
-    `SUMMARY:${t(e.name)}`, `LOCATION:${t([e.venue, e.city].filter(Boolean).join(', '))}`, `DESCRIPTION:${t(card)}`,
-    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY',`DESCRIPTION:${t(e.name)} 30분 전`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    `SUMMARY:${t(evName(e))}`, `LOCATION:${t([e.venue, e.city].filter(Boolean).join(', '))}`, `DESCRIPTION:${t(card)}`,
+    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY',`DESCRIPTION:${t(evName(e))} 30분 전`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const url = URL.createObjectURL(new Blob([ics], { type:'text/calendar;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = `${e.name.replace(/[\\/:*?"<>|]/g, '')}.ics`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000); toast('캘린더 파일을 받았어요. 열면 일정에 추가돼요');
+}
+
+/* ───────── 대회 이름·장소 한글화 */
+const PLACE_KO = {
+  'Las Vegas':'라스베이거스','Vegas':'라스베이거스','Paradise':'라스베이거스','Abu Dhabi':'아부다비','Dubai':'두바이','Riyadh':'리야드','Jeddah':'제다','Doha':'도하','Baku':'바쿠',
+  'Paris':'파리','Lyon':'리옹','Marseille':'마르세유','Nice':'니스','London':'런던','Manchester':'맨체스터','Birmingham':'버밍엄','Belfast':'벨파스트','Dublin':'더블린','Glasgow':'글래스고',
+  'Brussels':'브뤼셀','Antwerp':'안트베르펜','Amsterdam':'암스테르담','Rotterdam':'로테르담','Hamburg':'함부르크','Berlin':'베를린','Cologne':'쾰른','Munich':'뮌헨','Stockholm':'스톡홀름',
+  'Copenhagen':'코펜하겐','Prague':'프라하','Warsaw':'바르샤바','Krakow':'크라쿠프','Madrid':'마드리드','Barcelona':'바르셀로나','Lisbon':'리스본','Rome':'로마','Milan':'밀라노',
+  'Sydney':'시드니','Perth':'퍼스','Melbourne':'멜버른','Brisbane':'브리즈번','Adelaide':'애들레이드','Auckland':'오클랜드','Singapore':'싱가포르','Macau':'마카오','Shanghai':'상하이',
+  'Beijing':'베이징','Tokyo':'도쿄','Saitama':'사이타마','Osaka':'오사카','Nagoya':'나고야','Seoul':'서울','Busan':'부산','Manila':'마닐라','Bangkok':'방콕',
+  'Mexico City':'멕시코시티','Guadalajara':'과달라하라','Monterrey':'몬테레이','Sao Paulo':'상파울루','São Paulo':'상파울루','Rio de Janeiro':'리우데자네이루','Belo Horizonte':'벨루오리존치','Buenos Aires':'부에노스아이레스',
+  'Toronto':'토론토','Montreal':'몬트리올','Vancouver':'밴쿠버','Edmonton':'에드먼턴','Calgary':'캘거리','Winnipeg':'위니펙','Ottawa':'오타와',
+  'New York':'뉴욕','Brooklyn':'브루클린','Newark':'뉴어크','Boston':'보스턴','Philadelphia':'필라델피아','Washington':'워싱턴','Atlanta':'애틀랜타','Miami':'마이애미','Tampa':'탬파',
+  'Orlando':'올랜도','Jacksonville':'잭슨빌','Hollywood':'할리우드','Nashville':'내슈빌','Louisville':'루이빌','Charlotte':'샬럿','Columbus':'콜럼버스','Cleveland':'클리블랜드','Detroit':'디트로이트',
+  'Chicago':'시카고','Milwaukee':'밀워키','Minneapolis':'미니애폴리스','St. Louis':'세인트루이스','Kansas City':'캔자스시티','Dallas':'댈러스','Houston':'휴스턴','Austin':'오스틴',
+  'San Antonio':'샌안토니오','Denver':'덴버','Salt Lake City':'솔트레이크시티','Phoenix':'피닉스','Glendale':'글렌데일','Los Angeles':'로스앤젤레스','Inglewood':'잉글우드','Anaheim':'애너하임',
+  'San Diego':'샌디에이고','San Jose':'새너제이','Sacramento':'새크라멘토','Seattle':'시애틀','Portland':'포틀랜드','Uncasville':'언캐스빌','Atlantic City':'애틀랜틱시티','Baton Rouge':'배턴루지',
+  'Norfolk':'노퍽','Sioux Falls':'수폴스','Wichita':'위치토','Tulsa':'털사','Albuquerque':'앨버커키','Fort Worth':'포트워스','Hidalgo':'이달고','Ontario':'온타리오',
+  'USA':'미국','United States':'미국','France':'프랑스','England':'영국','United Kingdom':'영국','UK':'영국','Ireland':'아일랜드','Northern Ireland':'북아일랜드','Scotland':'스코틀랜드',
+  'Australia':'호주','New Zealand':'뉴질랜드','Canada':'캐나다','Mexico':'멕시코','Brazil':'브라질','Argentina':'아르헨티나','Japan':'일본','China':'중국','South Korea':'한국','Korea':'한국',
+  'Singapore':'싱가포르','United Arab Emirates':'아랍에미리트','UAE':'아랍에미리트','Saudi Arabia':'사우디아라비아','Qatar':'카타르','Azerbaijan':'아제르바이잔','Belgium':'벨기에',
+  'Netherlands':'네덜란드','Germany':'독일','Sweden':'스웨덴','Denmark':'덴마크','Czech Republic':'체코','Czechia':'체코','Poland':'폴란드','Spain':'스페인','Portugal':'포르투갈','Italy':'이탈리아',
+  'Philippines':'필리핀','Thailand':'태국','Macao':'마카오'
+};
+const US_STATE = /^(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)$/;
+const placeKo = s => String(s||'').split(/,\s*/).filter(p => p && !US_STATE.test(p.trim())).map(p => PLACE_KO[p.trim()] || p.trim()).join(', ');
+const EV_PRE = [[/^UFC Fight Night\b/i,'UFC 파이트 나이트'],[/^Noche UFC\b/i,'노체 UFC'],[/\bDana White'?s Contender Series\b/i,'데이나 화이트 컨텐더 시리즈'],[/\bRoad to UFC\b/i,'로드 투 UFC'],
+  [/\bWorld Tournament\b/i,'월드 토너먼트'],[/\bChampions Series\b/i,'챔피언스 시리즈'],[/\bSuper Fights\b/i,'슈퍼 파이트'],[/\bPlayoffs?\b/i,'플레이오프'],[/\bSemifinals?\b/i,'준결승'],
+  [/\bFinals?\b/i,'결승'],[/\bChampionship\b/i,'챔피언십'],[/\bFight Night\b/i,'파이트 나이트'],[/\bon (ESPN|ABC|FOX|Paramount\+?)\b/i,'파이트 나이트']];
+function surKo(t, e){
+  const ws = keyOf(t).split(' ');
+  for (const f of e.fights) for (const s of [f.a, f.b]) {
+    const k = keyOf(s.name).split(' ');
+    if (!ws.every(w => k.includes(w))) continue;
+    const ko = disp(s.name); if (/[a-z]/i.test(ko)) return t;
+    const p = ko.split(' '); return p.length > 1 ? p.slice(1).join(' ') : ko;
+  }
+  return t;
+}
+function evName(e){
+  const n = e?.name || '';
+  if (!/[a-z]/i.test(n)) return n;
+  const i = n.indexOf(':');
+  let pre = i >= 0 ? n.slice(0, i) : /\svs\.?\s/i.test(n) ? '' : n, mu = i >= 0 ? n.slice(i + 1).trim() : /\svs\.?\s/i.test(n) ? n : '';
+  EV_PRE.forEach(([re, ko]) => { pre = pre.replace(re, ko); });
+  pre = pre.replace(/\b[A-Z][a-zé]+(?: [A-Z][a-zé]+)*\b/g, m => PLACE_KO[m] || m);
+  const place = x => x.replace(/\b[A-Z][a-zé]+(?: [A-Z][a-zé]+)*\b/g, m => PLACE_KO[m] || m);
+  if (mu) mu = /\svs\.?\s/i.test(mu) ? mu.split(/\s+vs\.?\s+/i).map(x => { const m = /^(.*?)(\s+\d+)?$/.exec(x.trim()); return surKo(m[1], e) + (m[2] || ''); }).join(' vs ') : place(mu);
+  return pre && mu ? `${pre}: ${mu}` : (pre || mu);
+}
+
+/* ───────── 선수 카드 · 유망주 · 내 선수 경기 */
+const PROS = new Map((window.PROSPECTS||[]).map(p => [keyOf(p.name), p]));
+const KORS = new Map((window.KOREANS||[]).map(p => [keyOf(p.name), p]));
+const isKorFamous = f => f.sport === 'mma' && /^[가-힣]{3}$/.test(f.ko || '') && !/^(Zhang|Wang|Li|Song|Yan|Wu)\b/.test(f.name);
+function nextOf(n){
+  const k = keyOf(n);
+  for (const e of [...state.live, ...state.upcoming]) for (const f of e.fights) {
+    if (keyOf(f.a.name) === k || keyOf(f.b.name) === k) return { e, f, op: keyOf(f.a.name) === k ? f.b : f.a };
+  }
+  return null;
+}
+function fcard(n, { id, tag, sub, why, rec, nx = true } = {}){
+  const f = famous(n), k = keyOf(n), p = PEOPLE.get(k), pr = PROS.get(k), fav = state.favs.has(k);
+  id = id || f?.id || p?.id || pr?.id || KORS.get(k)?.id;
+  tag = tag ?? (f?.tag || pr?.tag || '');
+  const nxt = nx ? nextOf(n) : null;
+  if (sub === undefined) sub = f ? [f.nick && `"${esc(f.nick)}"`, esc(f.div)].filter(Boolean).join(' · ') : nxt ? esc(wc(nxt.f.wc)) : esc(p?.country || '');
+  const r = recOf(n, rec ?? p?.rec, id);
+  const when = nxt && (nxt.f.state === 'in' ? '<span class="live">LIVE</span>' : `<b>${dayLabel(nxt.f.date || nxt.e.date) || kst(nxt.f.date || nxt.e.date, { month:'numeric', day:'numeric' })}</b>`);
+  return `<div class="fc${fav ? ' on' : ''}"><button class="fc-b" data-f="${esc(n)}">${avatar(n, id)}
+    <span class="fc-n">${nameHTML(n)}</span>${tag ? `<span class="fc-tag">${esc(tag)}</span>` : ''}
+    ${sub ? `<span class="fc-s">${sub}</span>` : ''}<span class="fc-r">${rankBadge(n)}${r}</span>
+    ${why ? `<span class="fc-why">${esc(why)}</span>` : ''}
+    ${nxt ? `<span class="fc-nx">${when} vs ${esc(disp(nxt.op.name))}</span>` : ''}</button>
+    <button class="fav" data-fav="${esc(n)}" aria-pressed="${fav}" aria-label="${esc(disp(n))} 즐겨찾기">${fav ? star : starO}</button></div>`;
+}
+const fgrid = cards => `<div class="fgrid">${cards.join('')}</div>`;
+function fstrip(cards){
+  const arrow = (dir, d) => `<button class="nav ${dir}" data-scroll="${d}" aria-label="${d < 0 ? '이전' : '다음'}" ${d < 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'm14.5 6-6 6 6 6' : 'm9.5 6 6 6-6 6'}"/></svg></button>`;
+  return `<div class="strip">${arrow('prev', -1)}<div class="pop fstrip">${cards.join('')}</div>${arrow('next', 1)}</div>`;
+}
+const secH = (h, s) => `<div class="section-h"><h2>${h}</h2>${s ? `<span>${s}</span>` : ''}</div>`;
+function promScore(s, f, e){
+  const n = s.name, k = keyOf(n), r = rankOf(n);
+  let x = 0;
+  if (isChamp(n)) x += 100; if (famous(n)) x += 70; if (profOf(n)) x += 40; if (PROS.has(k)) x += 45; if (KORS.has(k) || isKR(s)) x += 45;
+  if (r) x += r.r === 0 ? 90 : 62 - r.r * 2;
+  if (storyOf(f)) x += 40; if (titleOf(f, e)) x += 40; if (f === mainOf(e)) x += 30;
+  return x;
+}
+function miniRow(s){
+  const op = keyOf(s.f.a.name) === keyOf(s.name) ? s.f.b : s.f.a, r = recOf(s.name, s.rec, s.id);
+  return `<button data-f="${esc(s.name)}">${avatar(s.name, s.id)}<span class="mn"><span class="t">${esc(disp(s.name))}</span><span class="s">vs ${esc(disp(op.name))}${r ? ` · ${r}` : ''}</span></span></button>`;
+}
+function favFights(){
+  if (!state.favs.size) return [];
+  const cut = Date.now() - 3 * 864e5, out = [], seen = new Set();
+  [...state.live, ...state.upcoming, ...state.recent.filter(e => new Date(e.date) > cut)].forEach(e => e.fights.forEach(f => {
+    if (!(state.favs.has(keyOf(f.a.name)) || state.favs.has(keyOf(f.b.name)))) return;
+    const key = muKey(e, f); if (seen.has(key)) return; seen.add(key); out.push({ e, f });
+  }));
+  const ord = x => x.f.state === 'in' ? 0 : x.f.done || x.e.state === 'post' ? 2 : 1;
+  return out.sort((a, b) => ord(a) - ord(b) || (ord(a) === 2 ? -1 : 1) * (new Date(a.f.date || a.e.date) - new Date(b.f.date || b.e.date)));
+}
+state.favNew = (() => { const o = store.get('favNew') || {}, cut = Date.now() - 3 * 864e5; Object.keys(o).forEach(k => { if (o[k] < cut) delete o[k]; }); return o; })();
+function markFavSeen(n){
+  const seen = new Set(store.get('favSeen') || []), k = n && keyOf(n);
+  favFights().forEach(x => { if (!k || keyOf(x.f.a.name) === k || keyOf(x.f.b.name) === k) seen.add(muKey(x.e, x.f)); });
+  store.set('favSeen', [...seen].slice(-500));
+}
+function checkFavNew(){
+  if (!state.favs.size) return;
+  const raw = store.get('favSeen');
+  if (!raw) return markFavSeen();
+  const seen = new Set(raw), fresh = [];
+  favFights().forEach(x => { if (x.f.done || x.e.state === 'post') return; const k = muKey(x.e, x.f); if (!seen.has(k)) { seen.add(k); fresh.push(x); } });
+  if (!fresh.length) return;
+  const now = Date.now(); fresh.forEach(x => { state.favNew[muKey(x.e, x.f)] = now; }); store.set('favNew', state.favNew);
+  store.set('favSeen', [...seen].slice(-500));
+  const x = fresh[0], me = state.favs.has(keyOf(x.f.a.name)) ? x.f.a : x.f.b, op = me === x.f.a ? x.f.b : x.f.a;
+  return toast(`새 경기 잡힘 · ${disp(me.name)} vs ${disp(op.name)} (${kst(x.f.date || x.e.date, { month:'numeric', day:'numeric' })})${fresh.length > 1 ? ` 외 ${fresh.length - 1}경기` : ''}`), true;
 }
 
 /* ───────── 동기화 */
@@ -1234,9 +1382,9 @@ async function sync(manual){
   clearTimeout(pollT); setSync('busy'); $('#refreshBtn').classList.add('spin');
   try {
     if (manual) BC.at = 0;
-    await loadUpcoming(); state.err = false; state.lastSync = Date.now();
+    await loadUpcoming(); state.err = false; state.lastSync = Date.now(); let gotNew = false; try { gotNew = checkFavNew(); } catch {}
     if (state.tab==='results' && state.year===NOW_Y) renderResults(true);
-    if (manual) toast('최신 정보로 업데이트했어요');
+    if (manual && !gotNew) toast('최신 정보로 업데이트했어요');
   } catch { state.err = true; if (manual) toast('연결할 수 없어요. 저장된 정보를 보여드려요'); }
   $('#refreshBtn').classList.remove('spin');
   renderSchedule(); if (state.tab==='fighters') renderFighters();
@@ -1247,25 +1395,32 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 
 /* ───────── 탭 & 이벤트 */
 const TITLES = { schedule:'일정', results:'결과', news:'뉴스', champs:'챔피언', legends:'레전드 매치', fighters:'선수' };
+function enter(el, soft){
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = soft ? 'enter-soft' : 'enter'; el.classList.remove('enter', 'enter-soft'); void el.offsetWidth; el.classList.add(c);
+  clearTimeout(el._en); el._en = setTimeout(() => el.classList.remove(c), 1200);
+}
 function go(tab){
   state.tab = tab;
   document.querySelectorAll('.tabbar [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.v===tab));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab));
-  $('#miniTitle').textContent = TITLES[tab]; window.scrollTo({ top:0 });
+  $('#miniTitle').textContent = TITLES[tab]; window.scrollTo({ top:0 }); enter($('#v-'+tab));
   if (tab==='results') renderResults(); if (tab==='news') { renderNews(); loadUFC().then(() => state.tab==='news' && renderNews()).catch(() => state.tab==='news' && renderNews()); } if (tab==='champs') renderChamps(); if (tab==='legends') renderLegends(); if (tab==='fighters') renderFighters();
   try { history.replaceState(null, '', '#'+tab); } catch {}
 }
 function toggleFav(n){
   const k = keyOf(n); state.favs.has(k) ? state.favs.delete(k) : state.favs.add(k);
-  store.set('favs', [...state.favs]); toast(state.favs.has(k) ? `${disp(n)} 즐겨찾기에 추가했어요` : `${disp(n)} 즐겨찾기를 해제했어요`);
-  if (state.tab==='fighters') renderFighters();
+  store.set('favs', [...state.favs]); if (state.favs.has(k)) markFavSeen(n); toast(state.favs.has(k) ? `${disp(n)} 즐겨찾기에 추가했어요` : `${disp(n)} 즐겨찾기를 해제했어요`);
+  if (state.tab==='fighters') renderFighters(); if (state.tab==='schedule') renderSchedule();
+  document.querySelectorAll(`[data-fav]`).forEach(b => { if (keyOf(b.dataset.fav)===k && state.favs.has(k)) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } });
   document.querySelectorAll(`#sheet [data-fav]`).forEach(b => { if (keyOf(b.dataset.fav)===k) { const on = state.favs.has(k); b.setAttribute('aria-pressed', on); b.textContent = on?'즐겨찾기됨':'+ 즐겨찾기'; const top = sheetStack[sheetStack.length-1]; if (top) top.html = $('#sheetBody').innerHTML; } });
 }
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-mu],[data-ics],[data-bcopen],[data-fk],[data-scroll],#chSeg button,[data-v],[data-ev],[data-f],[data-legend],[data-box],[data-fav],[data-year],[data-rorg],[data-sorg],[data-goto],[data-retry],[data-back],#legendSeg button,#fSeg button');
+  const t = ev.target.closest('[data-mu],[data-ics],[data-bcopen],[data-fk],[data-scroll],#chSeg button,[data-v],[data-ev],[data-f],[data-legend],[data-box],[data-fav],[data-year],[data-rorg],[data-sorg],[data-goto],[data-retry],[data-back],[data-more],#legendSeg button,#fSeg button');
   if (!t) return;
   const d = t.dataset;
   if (d.bcopen) { BC_OPEN.add(d.bcopen); return renderFighters(); }
+  if (d.more) { state['more' + d.more] = true; renderFighters(); return enter($('#v-fighters'), true); }
   if (d.fk) { state.fK = d.fk; document.querySelectorAll('#fSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === d.fk)); window.scrollTo({ top:0 }); return renderFighters(); }
   if (d.scroll) { const sc = t.parentElement.querySelector('.pop'); return sc.scrollBy({ left: (+d.scroll) * Math.max(240, sc.clientWidth * .85), behavior:'smooth' }); }
   if (d.fav !== undefined) return toggleFav(d.fav);
@@ -1277,16 +1432,16 @@ document.addEventListener('click', ev => {
   if (d.ics) return downloadICS(d.ics);
   if (d.ev) return openEvent(d.ev);
   if (d.f) return openFighter(d.f);
-  if (d.year) { state.year = +d.year; return renderResults(); }
-  if (d.rorg) { state.resOrg = d.rorg; return renderResults(); }
-  if (d.sorg) { state.schedOrg = d.sorg; return renderSchedule(); }
-  if (d.goto) return go(d.goto);
+  if (d.year) { state.year = +d.year; renderResults(); return enter($('#v-results')); }
+  if (d.rorg) { state.resOrg = d.rorg; renderResults(); return enter($('#v-results')); }
+  if (d.sorg) { state.schedOrg = d.sorg; renderSchedule(); return enter($('#v-schedule')); }
+  if (d.goto) { if (d.fk2) { state.fK = d.fk2; document.querySelectorAll('#fSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === d.fk2)); } return go(d.goto); }
   if (d.retry === 'champs') return refreshChamps(true);
   if (d.retry === 'news') { ufcAt = 0; return go('news'); }
   if (d.retry) return renderResults(true);
-  if (t.closest('#chSeg')) { state.chK = d.k; return renderChamps(); }
-  if (t.closest('#legendSeg')) { state.legendK = d.k; document.querySelectorAll('#legendSeg button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return renderLegends(); }
-  if (t.closest('#fSeg')) { state.fK = d.k; document.querySelectorAll('#fSeg button').forEach(b=>b.setAttribute('aria-pressed', b===t)); return renderFighters(); }
+  if (t.closest('#chSeg')) { state.chK = d.k; renderChamps(); return enter($('#v-champs')); }
+  if (t.closest('#legendSeg')) { state.legendK = d.k; document.querySelectorAll('#legendSeg button').forEach(b=>b.setAttribute('aria-pressed', b===t)); renderLegends(); return enter($('#v-legends')); }
+  if (t.closest('#fSeg')) { state.fK = d.k; document.querySelectorAll('#fSeg button').forEach(b=>b.setAttribute('aria-pressed', b===t)); renderFighters(); return enter($('#v-fighters')); }
 });
 $('#q').addEventListener('input', e => { state.q = e.target.value; renderFighters(); });
 $('#refreshBtn').addEventListener('click', () => sync(true));
