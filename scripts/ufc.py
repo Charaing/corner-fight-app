@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 BASE = "https://kr.ufc.com"
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "ufc.json")
-UA = "Mozilla/5.0 (compatible; corner-fight-app/1.0; +https://github.com/Charaing/corner-fight-app)"
+UA = "Mozilla/5.0 (compatible; corner-fight-app/1.0; +https://github.com/afteroceanfrank/corner-fight-app)"
 NOW = datetime.now(timezone.utc)
 
 

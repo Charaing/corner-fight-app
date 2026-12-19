@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 BASE = "https://www.sherdog.com"
 ORG = BASE + "/organizations/Black-Combat-17215"
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "blackcombat.json")
-UA = "Mozilla/5.0 (compatible; corner-fight-app/1.0; +https://github.com/Charaing/corner-fight-app)"
+UA = "Mozilla/5.0 (compatible; corner-fight-app/1.0; +https://github.com/afteroceanfrank/corner-fight-app)"
 DELAY = 1.2
 MAX_FIGHTER_FETCH = int(os.environ.get("MAX_FIGHTER_FETCH", "140"))
 NOW = datetime.now(timezone.utc)
