@@ -950,6 +950,40 @@ h1.large::after{display:none}
 @keyframes grow{from{transform:scaleX(0)}to{transform:none}}
 .mkt-l b{white-space:nowrap;flex:none}.mkt-l span{flex:1;text-align:center;padding:0 6px}
 .stats.my4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.my4 .stat b{font-size:20px}
+
+/* ═════════ 코너 예상 승률 ═════════ */
+.wp{margin:14px 16px 0;padding:16px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow),var(--ring)}
+.wp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.wp-h b{font-size:15px;font-weight:800;letter-spacing:-.03em}
+.wp-c{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.wp-c.high{background:rgba(17,154,85,.12);color:var(--win)}.wp-c.low{background:var(--red-soft);color:var(--red)}
+.wp-n{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.wp-n>div{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;min-width:0}.wp-n b{white-space:nowrap}.wp-n>.b{align-items:flex-end;text-align:right}
+.wp-n b{font-size:40px;font-weight:900;letter-spacing:-.06em;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.wp-n b small{font-size:18px;font-weight:800;margin-left:1px}
+.wp-n .a.wp-up b{color:var(--a-corner)}.wp-n .b.wp-up b{color:var(--b-corner)}
+.wp-n span{font-size:12.5px;font-weight:700;color:var(--ink-2);margin-top:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-bar{display:flex;height:10px;gap:3px;border-radius:999px;overflow:hidden;margin-top:12px}
+.wp-bar i{display:block;height:100%;border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.wp-bar i.a{background:var(--a-corner)}.wp-bar i.b{background:var(--b-corner)}
+.wp-src{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+.wp-f{list-style:none;margin:12px 0 0;padding:0}
+.wp-f li{display:grid;grid-template-columns:8px auto 1fr auto;align-items:center;gap:8px;padding:9px 0;font-size:13px}
+.wp-f li+li{box-shadow:inset 0 1px 0 var(--line)}
+.wp-f li>i{width:8px;height:8px;border-radius:50%}.wp-f li>i.a{background:var(--a-corner)}.wp-f li>i.b{background:var(--b-corner)}
+.wp-f b{font-weight:800;white-space:nowrap}.wp-f span{color:var(--muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-f em{font-style:normal;font-size:11.5px;font-weight:700;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.wp-f em.a{color:var(--a-corner)}.wp-f em.b{color:var(--b-corner)}
+.wp-note{font-size:11px;color:var(--muted);margin-top:8px;opacity:.8}
+.wpm{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px}
+.wpm b{font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px}.wpm b.b{text-align:right}
+.wpm b.a.wp-up{color:var(--a-corner)}.wpm b.b.wp-up{color:var(--b-corner)}
+.wpm .wp-bar{height:6px;margin:0}
+.wpm.pc-wp{margin:8px 0 0}
+.wpm.on-dark{margin:12px 16px 0;color:#fff}.wpm.on-dark b{color:rgba(255,255,255,.6)}.wpm.on-dark b.wp-up{color:#fff}
+.wpm.on-dark .wp-bar i.a{background:#ff4b55}.wpm.on-dark .wp-bar i.b{background:#5b8cff}
+@media (prefers-reduced-motion:no-preference){.wp-bar i{animation:grow .9s cubic-bezier(.2,.8,.2,1) both}.wp-bar i.b{transform-origin:right}}
+.wpx{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.wpx .wp-bar{width:100%}.wpx small{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1}.wpm.on-dark .wpx small{color:rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
@@ -1033,8 +1067,8 @@ h1.large::after{display:none}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="data.js?v=16"></script>
-<script src="profiles.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="data.js?v=17"></script>
+<script src="profiles.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

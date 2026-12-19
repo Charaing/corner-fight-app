@@ -316,7 +316,7 @@ async function flushRecs(){
   };
   for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i+6).map(one));
   const ks = Object.keys(RECS); if (ks.length > 1500) ks.sort((a,b) => RECS[a][1] - RECS[b][1]).slice(0, ks.length-1500).forEach(k => delete RECS[k]);
-  store.set('recs', RECS);
+  store.set('recs', RECS); refreshAllWP();
 }
 
 /* ───────── 선수 상세 기록: ESPN → Sherdog(블랙컴뱃) → 위키백과 */
@@ -329,7 +329,7 @@ function cacheDetail(key, d){
   store.set('detIdx', idx); return d;
 }
 function cachedDetail(key, ttl){
-  const d = DETAIL.get(key) || store.get('det:'+key);
+  let d = DETAIL.get(key); if (!d) { d = store.get('det:'+key); if (d) DETAIL.set(key, d); }
   return d && Date.now() - d.at < ttl ? d : null;
 }
 async function espnDetail(id){
@@ -426,7 +426,7 @@ function detailHTML(D, me){
   return `${bio.length ? `<div class="card-sec">프로필</div><div class="bio">${bio.map(([k,v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
     ${(tg => tg.length ? `<div class="card-sec">기록으로 본 스타일</div><div class="pills pad">${tg.map(x => `<span class="pill ghost">${esc(x)}</span>`).join('')}</div>` : '')(styleTags(D))}
     ${(fm => fm.length ? `<div class="card-sec">최근 ${fm.length}경기</div><div class="formrow">${formHTML(fm)}<span>${(s => s && s.n >= 2 ? `${s.n}연${s.w?'승':'패'} 중` : '')(streakOf(D))}</span></div>` : '')(formOf(D))}
-    ${(r.w || r.l) ? `<div class="card-sec">승패 내역</div><div class="brkwrap">${bar('승', r.w, r.ko, r.sub||0, decW, 'w')}${bar('패', r.l, r.lko, r.lsub||0, decL, 'l')}${other||streak?`<p class="brk-o">${[streak, other].filter(Boolean).join(' · ')}</p>`:''}</div>` : ''}
+    ${(r.w || r.l) ? `<div class="card-sec">승패 내역${winRate(r) != null ? ` · 승률 ${winRate(r)}%` : ''}</div><div class="brkwrap">${bar('승', r.w, r.ko, r.sub||0, decW, 'w')}${bar('패', r.l, r.lko, r.lsub||0, decL, 'l')}${other||streak?`<p class="brk-o">${[streak, other].filter(Boolean).join(' · ')}</p>`:''}</div>` : ''}
     ${st ? `<div class="card-sec">경기 기록 · ESPN 집계 ${st.n}경기</div><div class="stats st4">
       <div class="stat"><b>${pct(st.ssl, st.ssa)}%</b><small>유효타 적중률</small></div>
       <div class="stat"><b>${(st.ssl/st.n).toFixed(1)}</b><small>경기당 유효타</small></div>
@@ -568,7 +568,7 @@ function popCard(e, f){
   return `<button class="pc${hot ? ' hot' : ''}${f.state === 'in' ? ' on-air' : ''}" data-mu="${muKey(e, f)}">
     <div class="pm">${orgBadge(e.lg)}${nw ? '<span class="new-tag">NEW</span>' : ''}${f.state==='in' ? '<span class="live">LIVE</span>' : dl ? `<span class="when-tag${hot ? ' on' : ''}">${dl}</span>` : ''}<span>${kst(f.date||e.date,{month:'numeric',day:'numeric',weekday:'short'})}</span><span>· ${esc(wc(f.wc))}</span></div>
     <div class="duo">${side(f.a)}<span class="vs">VS</span>${side(f.b)}</div>
-    ${storyOf(f) ? `<div class="sl">${esc(storyOf(f).h)}</div>` : ''}<div class="foot2">${pickBadge(e, f)}${titleBadge(t)}${f===mainOf(e)&&!t?'<span class="mthd">메인 이벤트</span>':''}${f.done?resultLine(f):''}</div></button>`;
+    ${storyOf(f) ? `<div class="sl">${esc(storyOf(f).h)}</div>` : ''}${wpMini(e, f, 'pc-wp')}<div class="foot2">${pickBadge(e, f)}${titleBadge(t)}${f===mainOf(e)&&!t?'<span class="mthd">메인 이벤트</span>':''}${f.done?resultLine(f):''}</div></button>`;
 }
 function popularOf(evs, { done, top = 0 } = {}){
   const out = [];
@@ -672,6 +672,7 @@ function poster(e, m = mainOf(e)){
     <div class="faces">${face(m.a,'a')}${face(m.b,'b')}</div>
     <div class="vs" aria-hidden="true">VS</div>
     <div class="names"><div class="nm a">${sur(m.a.name)}${sm(m.a)}</div><div class="nm b">${sur(m.b.name)}${sm(m.b)}</div></div>
+    ${wpMini(e, m, 'on-dark')}
     ${sl ? `<div class="sline"><b>${esc(sl.h)}</b><span>관전 포인트 보기</span></div>` : `<div class="sline"><span>관전 포인트 · 테일 오브 더 테이프 보기</span></div>`}
     <div class="bottom"><div class="ev"><b>${esc(evName(e))}</b>${esc(wc(m.wc))} ${m.rounds}라운드 · ${kst(when,{hour:'numeric',minute:'2-digit'})} KST</div>
     <div class="count" data-to="${when}" aria-label="남은 시간"><div><b data-u="d">0</b><small>일</small></div><div><b data-u="h">00</b><small>시간</small></div><div><b data-u="m">00</b><small>분</small></div><div><b data-u="s">00</b><small>초</small></div></div></div>
@@ -964,7 +965,7 @@ function fightHTML(f, isMain, e){
     <div class="meta">${isMain?'<span class="mthd" style="background:var(--ink);color:var(--bg)">메인 이벤트</span>':''}${titleBadge(titleOf(f, e))}<span class="wc">${esc(wc(f.wc))}</span><span>${f.rounds}라운드</span></div>
     <div class="vsrow">${side(f.a,'a')}<span class="vsmid">VS</span>${side(f.b,'b')}</div>
     ${resultLine(f)?`<div class="result">${resultLine(f)}</div>`:''}
-    ${e && f.a.name!=='미정' && f.b.name!=='미정' ? `<button class="mu-btn" data-mu="${muKey(e, f)}"><span>${storyOf(f) ? `<b>${esc(storyOf(f).h)}</b>` : ''}${f.done ? '경기 분석' : '관전 포인트'} · 테일 오브 더 테이프</span>${chev}</button>` : ''}${e ? pickMini(muKey(e, f)) : ''}</div>`;
+    ${e && f.a.name!=='미정' && f.b.name!=='미정' ? `<button class="mu-btn" data-mu="${muKey(e, f)}"><span>${storyOf(f) ? `<b>${esc(storyOf(f).h)}</b>` : ''}${f.done ? '경기 분석' : '관전 포인트'} · 테일 오브 더 테이프</span>${chev}</button>` : ''}${wpMini(e, f)}${e ? pickMini(muKey(e, f)) : ''}</div>`;
 }
 function openEvent(key){
   const e = EVENTS.get(key); if (!e) return;
@@ -1138,6 +1139,8 @@ function taleHTML(f, A, B){
   const num = v => { const m = /-?\d+(\.\d+)?/.exec(String(v)); return m ? +m[0] : null; };
   const rec = (D, s) => D?.sum || recOf(s.name, s.rec, s.id).replace(/<[^>]+>/g,'') || '';
   add('전적', rec(A, f.a) || '—', rec(B, f.b) || '—');
+  const wra = winRate(recNums(f.a, A)), wrb = winRate(recNums(f.b, B));
+  if (wra != null || wrb != null) add('통산 승률', wra != null ? wra+'%' : '', wrb != null ? wrb+'%' : '', num);
   const ra = rankOf(f.a.name), rb = rankOf(f.b.name);
   if (ra || rb) add('UFC 랭킹', ra ? (ra.r ? '#'+ra.r : '챔피언') : '—', rb ? (rb.r ? '#'+rb.r : '챔피언') : '—');
   add('나이', ageOf(A) ? ageOf(A)+'세' : '', ageOf(B) ? ageOf(B)+'세' : '');
@@ -1188,6 +1191,7 @@ function openMatchup(key){
       <div class="msides">${side(f.a, 'a')}${side(f.b, 'b')}</div>
       ${f.done ? `<div class="mres">${resultLine(f)}</div>` : f.state === 'in' ? `<div class="mres">${resultLine(f)}</div>` : `<div class="count" data-to="${when}" aria-label="남은 시간"><div><b data-u="d">0</b><small>일</small></div><div><b data-u="h">00</b><small>시간</small></div><div><b data-u="m">00</b><small>분</small></div><div><b data-u="s">00</b><small>초</small></div></div>`}
     </div>
+    ${!f.done ? wpCard(winProb(f, e, da.pre, db.pre), f, key) : ''}
     ${f.a.name !== '미정' && f.b.name !== '미정' ? pickBox(key) : ''}
     <button class="row evlink" data-ev="${e.lg}:${e.id}"><span class="main"><span class="t">${esc(evName(e))}</span><span class="s">${kst(when,{year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'})} KST${e.venue?' · '+esc(e.venue):''}</span></span>${chev}</button>
     ${story ? `<div class="story"><small>경기 전 이야기</small><h4>${esc(story.h)}</h4><p>${esc(story.t)}</p></div>` : ''}
@@ -1200,8 +1204,9 @@ function openMatchup(key){
   tickCountdown(); loadMkt(e, f);
   if (da.pre && db.pre) return;
   Promise.all([da.job, db.job]).then(([A, B]) => {
-    if (!$('#muTot') || findFight(key)?.f !== f) return;
     A = A && !A.none ? A : null; B = B && !B.none ? B : null;
+    WPD.set(key, [A, B]); refreshWP(key);
+    if (!$('#muTot') || findFight(key)?.f !== f) return;
     $('#muTot').innerHTML = taleHTML(f, A, B) || '<p class="foot" style="margin-top:0">두 선수의 상세 기록을 찾지 못했어요.</p>';
     $('#muPts').innerHTML = ptsHTML(story, autoPoints(f, e, A, B));
     $('#muSty').innerHTML = styleCompare(f, A, B);
@@ -1363,7 +1368,7 @@ function checkFavNew(){
 }
 
 /* ───────── 햅틱 · 알림 */
-const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const buzz = (ms = 8) => { try { if (navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(ms); } catch {} };
 function notify(title, body){
   try {
     if (!store.get('notif') || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
@@ -1416,7 +1421,7 @@ function pickBox(key){
     return `<button class="pk-b ${s}${on ? ' on' : ''}${won ? ' won' : ''}" ${open ? `data-pick="${key}|${s}"` : 'disabled'} aria-pressed="${on}">${avatar(side.name, side.id)}<span class="pk-n">${esc(disp(side.name))}</span><span class="pk-s">${on ? (w ? (won ? '내 예측 · 적중' : '내 예측') : '내 예측') : won ? '승리' : open ? '이 선수 승리' : ''}</span></button>`; };
   const head = p?.res === 'hit' ? '<b class="ok">예측 적중!</b>' : p?.res === 'miss' ? '<b class="no">예측이 빗나갔어요</b>' : p?.res === 'void' ? '<b>무효 경기</b>'
     : f.state === 'in' ? '<b>경기 중 · 예측 마감</b>' : f.done ? '<b>경기 종료</b>' : p ? '<b>예측 완료</b><span>다시 누르면 취소, 반대쪽을 누르면 변경</span>' : '<b>누가 이길까요?</b><span>경기 시작 전까지 바꿀 수 있어요</span>';
-  return `<div class="pickbox" data-pickbox="${key}"><div class="pk-h">${head}</div><div class="pk-row">${btn('a')}<span class="pk-vs">VS</span>${btn('b')}</div><div class="mkt" data-mkt="${key}">${mktHTML(key)}</div></div>`;
+  return `<div class="pickbox" data-pickbox="${key}"><div class="pk-h">${head}</div><div class="pk-row">${btn('a')}<span class="pk-vs">VS</span>${btn('b')}</div></div>`;
 }
 function pickMini(key){
   const hit = findFight(key); if (!hit) return '';
@@ -1449,6 +1454,7 @@ function loadMkt(e, f){
     const pA = aSide / (ph + pa);
     MKT.set(key, { a: Math.round(pA * 100), src: it.provider?.name || '' });
   }).catch(() => MKT.set(key, null)).finally(() => {
+    refreshWP(key);
     document.querySelectorAll(`[data-mkt="${key}"]`).forEach(el => { el.innerHTML = mktHTML(key); });
     const top = sheetStack[sheetStack.length - 1]; if (top && $('#sheet').classList.contains('on')) top.html = $('#sheetBody').innerHTML;
   });
@@ -1459,6 +1465,99 @@ function mktHTML(key){
   return `<div class="mkt-bar"><i class="a" style="width:${m.a}%"></i><i class="b" style="width:${b}%"></i></div>
     <div class="mkt-l"><b class="${fav === 'a' ? 'fav' : ''}">${m.a}%</b><span>시장 예상 승률${m.src ? ` · ${esc(m.src)}` : ''}</span><b class="${fav === 'b' ? 'fav' : ''}">${b}%</b></div>`;
 }
+
+/* ───────── 코너 예상 승률: 통산 기록·랭킹·최근 흐름·나이·리치·피니시력·맞대결로 계산하고, 배당이 있으면 시장 승률과 섞음 */
+const parseRec = t => { const m = /(\d+)-(\d+)(?:-(\d+))?/.exec(String(t||'').replace(/<[^>]+>/g, '')); return m ? { w:+m[1], l:+m[2], d:+(m[3]||0) } : null; };
+function recNums(s, D){
+  if (D?.rec && (D.rec.w || D.rec.l)) return D.rec;
+  const k = keyOf(s.name), id = idOf(s.name, s.id || PEOPLE.get(k)?.id);
+  return parseRec(D?.sum || s.rec || (id && RECS[id]?.[0]) || PEOPLE.get(k)?.rec || bcInfo(s.name)?.rec);
+}
+const winRate = r => r && (r.w + r.l + (r.d||0)) ? Math.round(r.w / (r.w + r.l + (r.d||0)) * 100) : null;
+/* 캐시에 있는 상세 기록만 읽음 (네트워크 요청 없음) */
+function preDetail(s){
+  const k = keyOf(s.name), fid = BC.byName.get(k);
+  if (fid) { const d = sherdogDetail(fid); if (d) return d; }
+  const id = idOf(s.name, s.id || PEOPLE.get(k)?.id);
+  const d = id ? cachedDetail('e'+id, 12*36e5) : cachedDetail('w'+k, 7*864e5);
+  return d && !d.none ? d : null;
+}
+function winProb(f, e, A, B){
+  if (!f || f.a.name === '미정' || f.b.name === '미정') return null;
+  const na = disp(f.a.name), nb = disp(f.b.name), F = [];
+  const add = (k, z, txt) => { if (z && isFinite(z)) F.push({ k, z, txt, side: z > 0 ? 'a' : 'b' }); };
+  const ra = recNums(f.a, A), rb = recNums(f.b, B);
+  if (!ra && !rb) return null;
+  let n = 0;
+  if (ra && rb) {
+    n += 2;
+    const sw = r => (r.w + 2) / (r.w + r.l + 4);
+    add('통산 승률', (sw(ra) - sw(rb)) * 2.4, `${winRate(ra)}% vs ${winRate(rb)}%`);
+    const ea = ra.w + ra.l, eb = rb.w + rb.l;
+    add('경험', Math.max(-.25, Math.min(.25, (Math.log1p(ea) - Math.log1p(eb)) * .15)), `${ea}전 vs ${eb}전`);
+    if (ra.w >= 3 && rb.w >= 3 && ra.ko != null && rb.ko != null) {
+      const fin = (r, D) => ((r.ko||0) + (D?.boxing ? 0 : (r.sub||0))) / r.w;
+      add('피니시 능력', (fin(ra, A) - fin(rb, B)) * .45, `${Math.round(fin(ra, A)*100)}% vs ${Math.round(fin(rb, B)*100)}%`);
+    }
+    if (ra.lko != null && rb.lko != null && ea >= 5 && eb >= 5) {
+      const fl = r => ((r.lko||0) + (r.lsub||0)) / (r.w + r.l);
+      add('맷집·방어', (fl(rb) - fl(ra)) * .6, `피니시 패 ${Math.round(fl(ra)*100)}% vs ${Math.round(fl(rb)*100)}%`);
+    }
+  }
+  const rkA = rankOf(f.a.name), rkB = rankOf(f.b.name), rs = r => r ? (r.r ? 16 - r.r : 17) : 0;
+  if ((rkA && rkB) || ((rkA || rkB) && e?.lg === 'ufc')) { n++; add('UFC 랭킹', (rs(rkA) - rs(rkB)) * .055, `${rkA ? (rkA.r ? '#'+rkA.r : '챔피언') : '랭킹 밖'} vs ${rkB ? (rkB.r ? '#'+rkB.r : '챔피언') : '랭킹 밖'}`); }
+  const ca = isChamp(f.a.name) && !(rkA && !rkA.r), cb = isChamp(f.b.name) && !(rkB && !rkB.r);
+  if (ca !== cb) add('현 챔피언', ca ? .35 : -.35, `${ca ? na : nb} 챔피언`);
+  const form = D => (D?.hist||[]).slice(0, 5).reduce((s, x, i) => s + (x.res === 'W' ? 1 : x.res === 'L' ? -1 : 0) * [1, .8, .6, .45, .3][i], 0);
+  if (A?.hist?.length && B?.hist?.length) {
+    n++; const fa = formOf(A), fb = formOf(B), wc5 = x => x.filter(r => r === 'W').length;
+    add('최근 흐름', (form(A) - form(B)) * .14, `최근 ${fa.length}경기 ${wc5(fa)}승 vs ${fb.length}경기 ${wc5(fb)}승`);
+  }
+  const aa = ageOf(A), ab = ageOf(B);
+  if (aa && ab) { n++; const pen = a => Math.max(0, a - 31) * .075; add('나이', pen(ab) - pen(aa), `${aa}세 vs ${ab}세`); }
+  const xa = cmOf(bioVal(A, '리치')), xb = cmOf(bioVal(B, '리치'));
+  if (xa && xb) add('리치', Math.max(-15, Math.min(15, xa - xb)) * .012, `${xa}cm vs ${xb}cm`);
+  const sa = A?.st?.n >= 3 && A.st.ssa ? A.st : null, sb = B?.st?.n >= 3 && B.st.ssa ? B.st : null;
+  if (sa && sb) add('타격 정확도', (sa.ssl / sa.ssa - sb.ssl / sb.ssa) * 1.2, `${pct(sa.ssl, sa.ssa)}% vs ${pct(sb.ssl, sb.ssa)}%`);
+  if (A || B) { const h = h2hOf(f, A, B), wa = h.filter(x => x.win && same(x.win, f.a.name)).length, wb = h.filter(x => x.win && same(x.win, f.b.name)).length;
+    if (wa !== wb) add('맞대결', (wa - wb) * .3, `${na} ${wa}승 · ${nb} ${wb}승`); }
+  const z = F.reduce((s, x) => s + x.z, 0);
+  const model = Math.min(.9, Math.max(.1, 1 / (1 + Math.exp(-z))));
+  const m = e ? MKT.get(muKey(e, f)) : null, mk = m && m !== 'wait' ? m.a / 100 : null;
+  const p = mk != null ? mk * .6 + model * .4 : model;
+  const a = Math.round(p * 100);
+  return { a, b: 100 - a, model: Math.round(model * 100), mkt: mk != null ? m.a : null, src: m?.src || '', conf: n >= 4 ? 'high' : n >= 2 ? 'mid' : 'low',
+    factors: F.filter(x => Math.abs(x.z) >= .04).sort((x, y) => Math.abs(y.z) - Math.abs(x.z)) };
+}
+const WPD = new Map();
+function wpOf(e, f){ const k = muKey(e, f), d = WPD.get(k); return winProb(f, e, d?.[0] || preDetail(f.a), d?.[1] || preDetail(f.b)); }
+function wpCard(w, f, key){
+  if (!w) return '';
+  const na = disp(f.a.name), nb = disp(f.b.name), fav = w.a === w.b ? '' : w.a > w.b ? 'a' : 'b';
+  const src = w.mkt != null ? `기록 분석 ${w.model}% · 시장${w.src ? `(${esc(w.src)})` : ''} ${w.mkt}%를 4:6으로 섞었어요` : w.conf === 'low' ? '기록이 적어서 참고용이에요' : '통산 기록·랭킹·최근 흐름·신체 조건으로 계산했어요';
+  const fl = w.factors.slice(0, 5).map(x => `<li><i class="${x.side}"></i><b>${esc(x.k)}</b><span>${esc(x.txt)}</span><em class="${x.side}">${esc(x.side === 'a' ? na : nb)} 우세</em></li>`).join('');
+  return `<div class="wp" ${key ? `data-wp="${key}"` : ''}>
+    <div class="wp-h"><b>코너 예상 승률</b><span class="wp-c ${w.conf}">${w.conf === 'high' ? '데이터 충분' : w.conf === 'mid' ? '데이터 보통' : '데이터 부족'}</span></div>
+    <div class="wp-n"><div class="a${fav === 'a' ? ' wp-up' : ''}"><b>${w.a}<small>%</small></b><span>${esc(na)}</span></div><div class="b${fav === 'b' ? ' wp-up' : ''}"><b>${w.b}<small>%</small></b><span>${esc(nb)}</span></div></div>
+    <div class="wp-bar"><i class="a" style="width:${w.a}%"></i><i class="b" style="width:${w.b}%"></i></div>
+    <p class="wp-src">${src}</p>
+    ${fl ? `<ul class="wp-f">${fl}</ul>` : ''}
+    <p class="wp-note">재미로 보는 참고 수치예요. 실제 결과를 보장하지 않아요.</p></div>`;
+}
+function wpMini(e, f, cls){
+  if (!e || f.done || f.a.name === '미정' || f.b.name === '미정') return '';
+  const w = wpOf(e, f); if (!w) return `<div class="wpm ${cls||''}" data-wpm="${muKey(e, f)}" hidden></div>`;
+  const fav = w.a === w.b ? '' : w.a > w.b ? 'a' : 'b';
+  return `<div class="wpm ${cls||''}" data-wpm="${muKey(e, f)}" aria-label="코너 예상 승률 ${esc(disp(f.a.name))} ${w.a}%, ${esc(disp(f.b.name))} ${w.b}%"><b class="a${fav === 'a' ? ' wp-up' : ''}">${w.a}%</b><span class="wpx"><span class="wp-bar"><i class="a" style="width:${w.a}%"></i><i class="b" style="width:${w.b}%"></i></span><small>예상 승률</small></span><b class="b${fav === 'b' ? ' wp-up' : ''}">${w.b}%</b></div>`;
+}
+function refreshWP(key){
+  const hit = findFight(key); if (!hit) return;
+  const { e, f } = hit, d = WPD.get(key), w = winProb(f, e, d?.[0] || preDetail(f.a), d?.[1] || preDetail(f.b));
+  document.querySelectorAll(`[data-wp="${key}"]`).forEach(el => { el.outerHTML = wpCard(w, f, key); });
+  document.querySelectorAll(`[data-wpm="${key}"]`).forEach(el => { const c = [...el.classList].filter(x => x !== 'wpm').join(' '); el.outerHTML = wpMini(e, f, c); });
+  const top = sheetStack[sheetStack.length - 1]; if (top && $('#sheet').classList.contains('on')) top.html = $('#sheetBody').innerHTML;
+}
+const refreshAllWP = () => new Set([...document.querySelectorAll('[data-wpm]')].map(el => el.dataset.wpm)).forEach(refreshWP);
 
 /* ───────── 시즌 기록 (결과 탭) */
 function seasonHTML(evs, y){
@@ -1529,6 +1628,7 @@ function openVersus(na, nb){
   const side = (s, c) => `<button class="mside ${c}" data-f="${esc(s.name)}"><span class="mn">${esc(disp(s.name))}${isChamp(s.name) ? '<span class="belt">C</span>' : ''}</span><span class="me">${esc(s.name)}</span><span class="mr">${rankBadge(s.name)}<span>${recOf(s.name, '', s.id) || '—'}</span></span></button>`;
   const html = `<div class="mu-hero"><div class="top"><span class="slot gold">가상 매치업</span><span>기록으로 비교</span></div>
       <div class="faces">${muFace(sa, 'a')}${muFace(sb, 'b')}<span class="vs">VS</span></div><div class="msides">${side(sa, 'a')}${side(sb, 'b')}</div></div>
+    <div id="vsWp">${wpCard(winProb(f, null, da.pre, db.pre), f)}</div>
     <div class="card-sec">테일 오브 더 테이프</div><div id="vsTot">${da.pre && db.pre ? taleHTML(f, da.pre, db.pre) : '<div class="skeleton" style="height:260px"></div>'}</div>
     <div class="card-sec">파이팅 스타일</div><div id="vsSty">${styleCompare(f, da.pre, db.pre)}</div><div id="vsH2h">${h2hHTML(f, da.pre, db.pre)}</div>
     <p class="foot">실제로 잡힌 경기가 아니라 두 선수의 기록을 나란히 놓고 본 가상 매치업이에요.</p>`;
@@ -1537,6 +1637,7 @@ function openVersus(na, nb){
   if (da.pre && db.pre) return;
   Promise.all([da.job, db.job]).then(([A, B]) => {
     if (!$('#vsTot')) return; A = A && !A.none ? A : null; B = B && !B.none ? B : null;
+    $('#vsWp').innerHTML = wpCard(winProb(f, null, A, B), f);
     $('#vsTot').innerHTML = taleHTML(f, A, B) || '<p class="foot" style="margin-top:0">두 선수의 상세 기록을 찾지 못했어요.</p>';
     $('#vsSty').innerHTML = styleCompare(f, A, B); $('#vsH2h').innerHTML = h2hHTML(f, A, B);
     const top = sheetStack[sheetStack.length - 1]; if (top) top.html = $('#sheetBody').innerHTML;
